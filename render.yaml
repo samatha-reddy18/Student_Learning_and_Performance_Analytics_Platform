@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: edupulse-analytics-app
+    env: node
+    plan: free
+    buildCommand: npm run install:all && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AUTO_SEED
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: edupulse-postgres
+          property: connectionString
+      # Optional: configure your own free-tier Gemini key for live LLM generation
+      # (works out-of-the-box via built-in NLP generator even without a key!)
+      - key: GEMINI_API_KEY
+        sync: false
+
+databases:
+  - name: edupulse-postgres
+    plan: free
+    databaseName: edupulse
+    user: edupulse_user
