@@ -1,0 +1,5 @@
+Executive Storytelling Template (SCQA):
+- Situation: Current baseline KPI and context.
+- Complication: What anomaly, drop, or opportunity appeared in the data?
+- Question: What decision must leadership make?
+- Answer: Quantified recommendation + expected ROI + next-step owners + risks.

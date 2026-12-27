@@ -1,0 +1,7 @@
+month,region,channel,ad_spend,leads,customers,revenue,churn_rate
+2026-01,South,Search,25000,410,52,260000,0.04
+2026-01,North,Social,18000,340,34,153000,0.06
+2026-02,South,Search,28000,460,61,305000,0.03
+2026-02,West,Email,12000,290,48,216000,0.02
+2026-03,East,Social,20000,380,41,184500,0.05
+2026-03,North,Search,30000,490,64,320000,0.04

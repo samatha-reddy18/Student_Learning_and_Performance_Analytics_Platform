@@ -1,0 +1,15 @@
+// StudentManagementApp.java
+import java.util.*;
+
+record Student(int id, String name, String dept, double marks) {}
+
+public class StudentManagementApp {
+  private static final Map<Integer, Student> store = new HashMap<>();
+  public static void main(String[] args) {
+    store.put(1, new Student(1, "Deepak", "CSE", 86.5));
+    store.put(2, new Student(2, "Rishik", "CSE", 74.0));
+    store.values().stream()
+      .sorted(Comparator.comparingDouble(Student::marks).reversed())
+      .forEach(System.out::println);
+  }
+}

@@ -223,7 +223,7 @@ router.get(
     const resRows = await query(
       `SELECT att.id, att.assessment_id, att.status, att.started_at, att.submitted_at,
               att.score_obtained, att.total_marks, att.percentage, att.passed,
-              a.title AS assessment_title, a.passing_marks_pct, a.results_released,
+              a.title AS assessment_title, a.topics_json, a.passing_marks_pct, a.results_released,
               c.id AS course_id, c.code AS course_code, c.title AS course_title
        FROM assessment_attempts att
        JOIN assessments a ON a.id = att.assessment_id

@@ -1,0 +1,19 @@
+// ExceptionDemo.java
+class InsufficientBalanceException extends Exception {
+  public InsufficientBalanceException(String msg) { super(msg); }
+}
+
+public class BankAccount {
+  private double balance = 1000;
+  public void withdraw(double amount) throws InsufficientBalanceException {
+    if (amount <= 0) throw new IllegalArgumentException("Amount must be positive");
+    if (amount > balance) throw new InsufficientBalanceException("Balance too low");
+    balance -= amount;
+  }
+  public static void main(String[] args) {
+    BankAccount acc = new BankAccount();
+    try { acc.withdraw(1500); }
+    catch (InsufficientBalanceException e) { System.out.println("Caught: " + e.getMessage()); }
+    finally { System.out.println("Transaction audit complete."); }
+  }
+}

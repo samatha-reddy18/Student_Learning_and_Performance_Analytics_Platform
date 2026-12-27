@@ -13,6 +13,7 @@ import { api, getApiError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { Question } from '../../types';
 import { Badge, LoadingSpinner, Modal, PageHeader } from '../../components/ui';
+import { QuestionText } from '../../components/QuestionText';
 
 export const AssessmentDetailPage: React.FC = () => {
   const { id } = useParams();
@@ -165,7 +166,7 @@ export const AssessmentDetailPage: React.FC = () => {
                       {q.is_ai_generated && <Badge variant="violet">AI</Badge>}
                       <Badge variant="emerald">{q.status}</Badge>
                     </div>
-                    <p className="text-sm font-semibold text-slate-900">{q.question_text}</p>
+                    <QuestionText text={q.question_text} className="text-sm font-semibold text-slate-900" />
                     <p className="text-xs text-emerald-700 mt-1 font-medium">
                       Correct Answer: {q.correct_option}
                     </p>
@@ -247,7 +248,7 @@ export const AssessmentDetailPage: React.FC = () => {
                       <Badge variant="slate">{q.difficulty} · {q.marks}m</Badge>
                       {q.is_ai_generated && <Badge variant="violet">AI</Badge>}
                     </div>
-                    <p className="font-medium text-slate-900">{q.question_text}</p>
+                    <QuestionText text={q.question_text} className="font-medium text-slate-900" />
                   </div>
                 </label>
               );

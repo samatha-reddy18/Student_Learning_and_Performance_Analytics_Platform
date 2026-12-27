@@ -1,0 +1,5 @@
+KNN & SVM Exercises:
+1. Evaluate KNN for K = 1, 3, 5, 7, 11 with and without StandardScaler.
+2. Plot validation accuracy vs K to spot overfitting (low K) and underfitting (high K).
+3. Train SVC with linear vs rbf kernels and compare F1-scores.
+4. Use GridSearchCV to tune C=[0.1,1,10] and gamma=['scale',0.01,0.1].

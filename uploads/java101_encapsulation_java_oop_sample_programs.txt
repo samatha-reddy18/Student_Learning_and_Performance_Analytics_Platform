@@ -1,0 +1,24 @@
+// OOPDemo.java
+interface Payable {
+  double calculatePay();
+}
+
+abstract class Employee implements Payable {
+  private String name;
+  protected double baseSalary;
+  Employee(String name, double baseSalary) {
+    this.name = name;
+    this.baseSalary = baseSalary;
+  }
+  public String getName() { return name; }
+}
+
+class FullTimeEmployee extends Employee {
+  private double bonus;
+  FullTimeEmployee(String name, double base, double bonus) {
+    super(name, base);
+    this.bonus = bonus;
+  }
+  @Override
+  public double calculatePay() { return baseSalary + bonus; }
+}

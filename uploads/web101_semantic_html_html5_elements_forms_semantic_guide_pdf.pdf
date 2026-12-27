@@ -1,0 +1,68 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 1725 >>
+stream
+0.145 0.388 0.922 rg
+0 718 612 74 re f
+1 1 1 rg
+BT /F2 10 Tf 40 768 Td (EDUPULSE ANALYTICS  |  WEB101 - Web Development) Tj ET
+BT /F2 16 Tf 40 742 Td (HTML5 Elements, Forms & Semantic Guide \(PDF\)) Tj ET
+BT /F1 9 Tf 40 726 Td (1. HTML  >  Semantic HTML  |  Type: PDF  |  Faculty: Prof. Arjun) Tj ET
+0.12 0.16 0.23 rg
+0.145 0.388 0.922 rg
+BT /F2 11 Tf 40 688 Td (HTML Document Structure:) Tj ET
+0.12 0.16 0.23 rg
+BT /F1 9.5 Tf 44 672 Td (<!DOCTYPE html>, <html>, <head> \(meta, title, links\), <body> \(visible content\).) Tj ET
+0.145 0.388 0.922 rg
+BT /F2 11 Tf 40 650.5 Td (Core Elements & Attributes:) Tj ET
+0.12 0.16 0.23 rg
+BT /F1 9.5 Tf 44 634.5 Td (Headings \(h1-h6\), <p>, <a href>, <img src alt>, lists \(ul/ol/li\), tables) Tj ET
+BT /F1 9.5 Tf 44 621 Td (\(table/thead/tbody/tr/th/td\).) Tj ET
+BT /F1 9.5 Tf 44 607.5 Td (Attributes provide metadata \(id, class, href, src, alt, required, placeholder\).) Tj ET
+0.145 0.388 0.922 rg
+BT /F2 11 Tf 40 586 Td (Forms & Inputs:) Tj ET
+0.12 0.16 0.23 rg
+BT /F1 9.5 Tf 44 570 Td (<form action method> with <label for>, <input) Tj ET
+BT /F1 9.5 Tf 44 556.5 Td (type="text|email|password|date|radio|checkbox">, <select>, <textarea>, <button>.) Tj ET
+0.145 0.388 0.922 rg
+BT /F2 11 Tf 40 535 Td (Semantic HTML5:) Tj ET
+0.12 0.16 0.23 rg
+BT /F1 9.5 Tf 44 519 Td (<header>, <nav>, <main>, <section>, <article>, <aside>, <footer> improve accessibility) Tj ET
+BT /F1 9.5 Tf 44 505.5 Td (\(screen readers\) and SEO.) Tj ET
+0.933 0.961 1 rg
+40 44 532 24 re f
+0.145 0.388 0.922 rg
+BT /F2 8.5 Tf 48 53 Td (Reference / Video Link: https://www.youtube.com/watch?v=pQN-pnXPaVg) Tj ET
+0.45 0.50 0.58 rg
+BT /F1 8 Tf 40 24 Td (EduPulse Analytics Platform  -  Course Learning Material) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2172
+%%EOF

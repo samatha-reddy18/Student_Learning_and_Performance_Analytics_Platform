@@ -1,150 +1,589 @@
 # EduPulse Analytics — Student Learning & Performance Analytics Platform
 
-A full-stack web application that enables administrators, instructors, and students to manage courses, generate AI-powered MCQ assessments from topics or learning materials, enforce exam integrity (persistent timers, duplicate submission prevention, hidden answer keys), calculate live performance analytics from PostgreSQL records, and deliver personalized learning recommendations.
+A full-stack web application for managing courses, generating AI-powered MCQ assessments, enforcing exam integrity, tracking student performance, and delivering personalized learning recommendations — built for three distinct roles: **Admin**, **Instructor**, and **Student**.
+
+🌐 **Live Application:** [student-learning-and-performance-an.vercel.app](https://student-learning-and-performance-an.vercel.app)
 
 ---
 
-## Submission Details
-- **Full Name:** `<Replace with your full name>`
-- **Roll Number:** `<Replace with your roll number>`
-- **GitHub Repository URL:** `<Replace with public GitHub URL>`
-- **Deployed Application URL:** `<Replace with deployed URL>`
-- **Demonstration Video Link:** `<Replace with <=15 min narrated video URL>`
+## Table of Contents
+
+1. [Demo Credentials](#demo-credentials)
+2. [Technology Stack](#technology-stack)
+3. [Project Structure](#project-structure)
+4. [System Architecture](#system-architecture)
+5. [Core Features](#core-features)
+6. [API Endpoints](#api-endpoints)
+7. [Database Design](#database-design)
+8. [AI Integration](#ai-integration)
+9. [Deployment](#deployment)
+10. [Local Setup](#local-setup)
+11. [Environment Variables](#environment-variables)
 
 ---
 
-## Test Login Credentials (All 3 Roles)
+## Demo Credentials
 
-| Role | Name | Email | Password | Highlights |
-| --- | --- | --- | --- | --- |
-| **Admin** | Dr. Kavita Rao | `admin@edupulse.edu` | `Admin@123` | Manage users, courses, enrollments, global analytics & CSV reports |
-| **Instructor** | Prof. Arjun Mehta | `arjun.mehta@edupulse.edu` | `Instructor@123` | CS301 & CS305, pending AI review queue, class charts, release results |
-| **Instructor** | Dr. Priya Nair | `priya.nair@edupulse.edu` | `Instructor@123` | DS401 (results hidden!) & CS310 |
-| **Student** | Rohan Sharma | `rohan.sharma@edupulse.edu` | `Student@123` | Enrolled in CS301/CS305/DS401 (**not** CS310); weak topics (<50%) with live recommendations; unattempted DS401 exam ready for timer test |
-| **Student** | Ananya Patel | `ananya.patel@edupulse.edu` | `Student@123` | High performer across all 4 courses |
-| **Student** | Vikram Singh | `vikram.singh@edupulse.edu` | `Student@123` | Multiple weak topics for at-risk instructor view |
+| Role | Email | Password |
+|---|---|---|
+| **Admin** | `admin@edupulse.edu` | `Admin@123` |
+| **Instructor (CSE)** | `arjun@edupulse.edu` | `Instructor@123` |
+| **Instructor (ML)** | `geeta@edupulse.edu` | `Instructor@123` |
+| **Student** | `deepak@edupulse.edu` | `Student@123` |
 
-*(One-click demo login buttons are also provided on the Login page.)*
+> One-click demo login buttons are available on the login page.
+
+---
+
+## Technology Stack
+
+### Frontend
+| Technology | Version | Purpose |
+|---|---|---|
+| React | 18.3 | UI framework |
+| TypeScript | 5.7 | Static typing |
+| Vite | 6.0 | Build tool and dev server |
+| Tailwind CSS | 4.0 | Utility-first styling |
+| React Router | 7.1 | Client-side routing |
+| Axios | 1.7 | HTTP client with JWT interceptors |
+| Socket.IO Client | Latest | Real-time messaging |
+| Recharts | 2.15 | Analytics charts and graphs |
+| Lucide React | 0.468 | Icon library |
+
+### Backend
+| Technology | Version | Purpose |
+|---|---|---|
+| Node.js | 20+ | JavaScript runtime |
+| Express | 5.0 | REST API framework |
+| TypeScript | 5.7 | Static typing |
+| Socket.IO | Latest | Real-time WebSocket server |
+| PostgreSQL (`pg`) | 8.13 | Production database driver |
+| PGlite | 0.2 | Embedded PostgreSQL for local dev (zero setup) |
+| JSON Web Token | 9.0 | Authentication tokens |
+| bcryptjs | 2.4 | Password hashing |
+| Multer | 1.4 | File upload handling |
+| Zod | 3.24 | Request validation |
+| Nodemailer | Latest | SMTP email sending |
+| Resend | Latest | Email API provider |
+| Helmet | 8.0 | HTTP security headers |
+| pdf-parse | 1.1 | Extract text from PDF uploads |
+
+### Database
+| Technology | Purpose |
+|---|---|
+| PostgreSQL 16 | Primary relational database |
+| Render Managed PostgreSQL | Production hosting |
+| PGlite (embedded) | Automatic local fallback when no DATABASE_URL |
+
+### AI & Services
+| Service | Purpose |
+|---|---|
+| Google Gemini API (`gemini-2.0-flash`) | Primary AI MCQ generation |
+| Built-in NLP Generator | Zero-API-key fallback (always works) |
+
+### DevOps & Deployment
+| Tool | Purpose |
+|---|---|
+| Vercel | Frontend hosting with auto-deploy from GitHub |
+| Render | Backend hosting + managed PostgreSQL |
+| GitHub | Source control and CI/CD trigger |
+| render.yaml | Infrastructure as Code for Render Blueprint |
+
+---
+
+## Project Structure
+
+```
+Student_Learning_and_Performance_Analytics_Platform/
+│
+├── frontend/                          # React + Vite frontend
+│   ├── public/
+│   │   └── education-hero.svg         # Login page illustration
+│   ├── src/
+│   │   ├── api/
+│   │   │   └── client.ts              # Axios instance with JWT interceptor
+│   │   ├── components/
+│   │   │   ├── Layout.tsx             # Sidebar, navbar, notifications
+│   │   │   ├── ui/                    # Reusable UI components (Badge, Modal, etc.)
+│   │   │   ├── ErrorBoundary.tsx
+│   │   │   └── QuestionText.tsx
+│   │   ├── context/
+│   │   │   ├── AuthContext.tsx        # JWT auth state, login/logout
+│   │   │   ├── SocketContext.tsx      # Socket.IO connection + chat unread count
+│   │   │   └── ToastContext.tsx       # Toast notification system
+│   │   ├── hooks/
+│   │   │   └── usePasswordValidation.ts  # Reusable password validation
+│   │   ├── pages/
+│   │   │   ├── admin/
+│   │   │   │   ├── AdminDashboard.tsx
+│   │   │   │   ├── AdminProfilePage.tsx
+│   │   │   │   ├── AdminAnalyticsPage.tsx
+│   │   │   │   ├── AdminReportsPage.tsx
+│   │   │   │   ├── AdminMaterialsPage.tsx
+│   │   │   │   ├── AdminInstructorActivitiesPage.tsx
+│   │   │   │   ├── AssessmentMonitoringPage.tsx
+│   │   │   │   ├── CourseAssignmentPage.tsx
+│   │   │   │   ├── InstructorManagementPage.tsx
+│   │   │   │   ├── ManageCoursesPage.tsx
+│   │   │   │   ├── ManageEnrollmentsPage.tsx
+│   │   │   │   └── StudentManagementPage.tsx
+│   │   │   ├── auth/
+│   │   │   │   ├── LoginPage.tsx
+│   │   │   │   ├── RegisterPage.tsx
+│   │   │   │   ├── ForgotPasswordPage.tsx
+│   │   │   │   ├── ResetPasswordPage.tsx
+│   │   │   │   ├── ChangePasswordPage.tsx
+│   │   │   │   └── VerifyEmailPage.tsx
+│   │   │   ├── chat/
+│   │   │   │   └── ChatPage.tsx       # WhatsApp-style real-time messaging
+│   │   │   ├── instructor/
+│   │   │   │   ├── InstructorDashboard.tsx
+│   │   │   │   ├── InstructorProfilePage.tsx
+│   │   │   │   ├── InstructorCoursesPage.tsx
+│   │   │   │   ├── AIQuestionStudioPage.tsx
+│   │   │   │   ├── AssessmentDetailPage.tsx
+│   │   │   │   ├── AssessmentsPage.tsx
+│   │   │   │   ├── MaterialsPage.tsx
+│   │   │   │   ├── QuestionBankPage.tsx
+│   │   │   │   ├── StudentPerformancePage.tsx
+│   │   │   │   └── TopicManagementPage.tsx
+│   │   │   ├── shared/
+│   │   │   │   └── ReportsPage.tsx
+│   │   │   └── student/
+│   │   │       ├── StudentDashboard.tsx
+│   │   │       ├── StudentProfilePage.tsx
+│   │   │       ├── AcademicProgressPage.tsx
+│   │   │       ├── AssessmentResultPage.tsx
+│   │   │       ├── CourseDetailPage.tsx
+│   │   │       ├── RecommendationsPage.tsx
+│   │   │       ├── StudentAssessmentsPage.tsx
+│   │   │       ├── StudentMaterialsPage.tsx
+│   │   │       └── TakeAssessmentPage.tsx
+│   │   ├── types/
+│   │   │   └── index.ts               # All TypeScript interfaces
+│   │   ├── App.tsx                    # Routes + ProtectedRoute + role guards
+│   │   └── main.tsx
+│   ├── vercel.json                    # Vercel SPA rewrite config
+│   ├── vite.config.ts
+│   └── package.json
+│
+├── backend/                           # Node.js + Express backend
+│   ├── src/
+│   │   ├── config/
+│   │   │   ├── db.ts                  # PostgreSQL pool + PGlite fallback
+│   │   │   └── env.ts                 # Environment variable loader
+│   │   ├── db/
+│   │   │   ├── schema.sql             # Full database schema (CREATE TABLE IF NOT EXISTS)
+│   │   │   ├── migrate.ts             # Idempotent migration runner
+│   │   │   ├── seed.ts                # Demo data seeder
+│   │   │   ├── courseData.ts          # Course seed data
+│   │   │   └── materialFileGen.ts     # Material file generator for seed
+│   │   ├── middleware/
+│   │   │   ├── auth.ts                # JWT authenticate + requireRole + canAccessCourse
+│   │   │   ├── errorHandler.ts        # Global error handler + asyncHandler wrapper
+│   │   │   ├── upload.ts              # Multer config for learning materials
+│   │   │   └── uploadChat.ts          # Multer config for chat attachments
+│   │   ├── routes/
+│   │   │   ├── admin.ts               # User CRUD, course assignment, enrollments
+│   │   │   ├── analytics.ts           # Dashboard data, student performance
+│   │   │   ├── assessments.ts         # Assessment CRUD, publish, release results
+│   │   │   ├── attempts.ts            # Start, answer, submit, timer persistence
+│   │   │   ├── auth.ts                # Login, register, forgot/reset password
+│   │   │   ├── chat.ts                # Messaging REST API
+│   │   │   ├── courses.ts             # Course listing, enrollment requests
+│   │   │   ├── materials.ts           # Upload, serve, delete learning materials
+│   │   │   ├── notifications.ts       # Notification list, mark read
+│   │   │   ├── questions.ts           # Question CRUD, AI generation, approve/reject
+│   │   │   ├── reports.ts             # CSV export, report data
+│   │   │   └── topics.ts              # Topic CRUD, ordering
+│   │   ├── services/
+│   │   │   ├── aiService.ts           # Gemini → OpenAI → Built-in NLP fallback chain
+│   │   │   ├── analyticsService.ts    # SQL aggregations for all dashboards
+│   │   │   ├── emailService.ts        # Gmail SMTP + Resend for password reset / verification
+│   │   │   ├── multiStyleBank.ts      # Built-in question bank (500+ curated MCQs)
+│   │   │   ├── notificationService.ts # createNotification, notifyAdmins, notifyEnrolledStudents
+│   │   │   └── materialParser.ts      # PDF/text extraction for AI context
+│   │   ├── socket/
+│   │   │   └── chatSocket.ts          # Socket.IO server, JWT auth, rooms, typing events
+│   │   ├── utils/
+│   │   │   └── jwt.ts                 # signToken, verifyToken
+│   │   ├── app.ts                     # Express app setup, middleware, route mounting
+│   │   └── server.ts                  # HTTP server + Socket.IO init + DB startup
+│   ├── tsconfig.json
+│   └── package.json
+│
+├── render.yaml                        # Render Blueprint (web service + PostgreSQL)
+├── package.json                       # Root scripts (dev, build, install:all)
+└── README.md
+```
 
 ---
 
 ## System Architecture
 
-```mermaid
-flowchart LR
-  U["Browser (React 18 + Vite + Tailwind + Recharts)"] -->|REST + JWT Bearer| API["Express 5 REST API (TypeScript)"]
-  API --> AUTH["JWT Auth & RBAC Middleware"]
-  API --> AI["AI Question Service (Gemini / OpenAI / Built-in NLP)"]
-  API --> GRADE["Transactional Auto-Grading & Timer Engine"]
-  API --> REC["Personalized Recommendation Engine (<50% Topics)"]
-  API --> DB[("PostgreSQL (DATABASE_URL or Embedded PGlite WASM)")]
-  API --> FS["Uploads Storage (PDF/TXT/MD Text Extraction)"]
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        CLIENT BROWSER                           │
+│                                                                 │
+│  React 18 + TypeScript + Vite + Tailwind CSS                   │
+│  ┌──────────┐  ┌─────────────┐  ┌─────────────────────────┐   │
+│  │  Admin   │  │  Instructor │  │        Student          │   │
+│  │  Pages   │  │    Pages    │  │         Pages           │   │
+│  └──────────┘  └─────────────┘  └─────────────────────────┘   │
+│        │              │                    │                    │
+│        └──────────────┼────────────────────┘                   │
+│                       │                                         │
+│          Axios (REST) + Socket.IO (WebSocket)                  │
+└───────────────────────┼─────────────────────────────────────────┘
+                        │ HTTPS
+                        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                   BACKEND — Render (Node.js)                    │
+│                                                                 │
+│  Express 5 + TypeScript + Socket.IO                            │
+│  ┌────────────┐  ┌──────────────┐  ┌────────────────────────┐  │
+│  │  JWT Auth  │  │  REST Routes │  │  Socket.IO Chat Server │  │
+│  │  Middleware│  │  12 routers  │  │  Rooms + Typing Events │  │
+│  └────────────┘  └──────────────┘  └────────────────────────┘  │
+│        │                │                                       │
+│  ┌─────▼──────────────────────────┐  ┌─────────────────────┐  │
+│  │       Business Logic           │  │    AI Service       │  │
+│  │  Timer Engine  Auto-Grading    │  │  Gemini API         │  │
+│  │  Recommendations  Enrollment   │  │  → Built-in NLP     │  │
+│  └────────────────────────────────┘  └─────────────────────┘  │
+│                 │                              │                │
+└─────────────────┼──────────────────────────────┼───────────────┘
+                  │                              │
+                  ▼                              ▼
+┌─────────────────────────────┐    ┌─────────────────────────────┐
+│  PostgreSQL — Render DB     │    │   Google Gemini API         │
+│  18 tables, FK constraints  │    │   gemini-2.0-flash          │
+│  Indexes on hot queries     │    │   Free tier — 1500 req/day  │
+└─────────────────────────────┘    └─────────────────────────────┘
 ```
 
 ---
 
-## Modules & Technology Stack
+## Core Features
 
-### Technology Stack
-| Layer | Technology |
-| --- | --- |
-| **Frontend** | React 18, Vite 6, TypeScript, Tailwind CSS v4, React Router v7, Recharts, Lucide React, Axios |
-| **Backend** | Node.js (v20+), Express 5, TypeScript, Zod validation, JWT (`jsonwebtoken`), `bcryptjs`, Multer, `pdf-parse`, Helmet, CORS |
-| **Database** | **PostgreSQL** (`pg` Pool for production via `DATABASE_URL`; automatic embedded PostgreSQL 16 via `@electric-sql/pglite` when `DATABASE_URL` is blank so evaluators can run locally with zero DB setup) |
-| **AI Integration** | Google Gemini API (`gemini-2.0-flash`) / OpenAI API (`gpt-4o-mini`) + **Built-in NLP Concept Extractor & MCQ Generator** fallback (zero API keys required!) |
-| **Reporting** | Live SQL aggregations + CSV export (`GET /api/reports/*?format=csv`) + print-friendly report views |
-| **Deployment** | Single-server production build (`backend/dist` serves `frontend/dist`) with `render.yaml` Blueprint |
+### Authentication & Security
+- JWT-based authentication with 7-day token expiry
+- bcrypt password hashing (10 salt rounds)
+- Role-based access control — Admin, Instructor, Student
+- Forgot password with email reset link (Gmail SMTP + Resend)
+- Inline password validation on all change-password forms
+- Server-side role verification on every protected route
 
-### Application Modules
-1. **Authentication & RBAC Module** (`routes/auth.ts`, `middleware/auth.ts`) — JWT login, student self-registration, salted bcrypt hashing, role guards (`ADMIN`, `INSTRUCTOR`, `STUDENT`).
-2. **Admin Management Module** (`routes/admin.ts`, `pages/admin/*`) — User CRUD, course CRUD, instructor assignment, student enrollments & unenrollments.
-3. **Course & Learning Material Module** (`routes/courses.ts`, `routes/materials.ts`, `services/materialParser.ts`) — Enrollment-gated course access, file uploads (PDF/TXT/MD/CSV/JSON), inline study notes, external links, automatic text extraction for AI generation.
-4. **AI Question Generation & Review Queue** (`routes/questions.ts`, `services/aiService.ts`, `pages/instructor/AIQuestionStudioPage.tsx`) — Topic-based and material-based MCQ generation. Saves every generated item as `PENDING_REVIEW`. Supports edit, approve, reject, and bulk approve.
-5. **Assessment Management Module** (`routes/assessments.ts`) — Configurable duration, passing marks (%), publication gating (blocks publishing if any linked AI question is unapproved), and results release toggle.
-6. **Online MCQ Assessment Engine** (`routes/attempts.ts`, `pages/student/TakeAssessmentPage.tsx`) — Authoritative server-side timer (`started_at`, `expires_at`) synced on load/refresh, auto-save answers, question palette, auto-submission on timeout, and DB-level duplicate prevention (`UNIQUE(assessment_id, student_id)` + atomic transactional update).
-7. **Auto-Grading & Result Privacy Module** (`services/gradingService.ts`, `pages/student/AssessmentResultPage.tsx`) — Transactional grading, pass/fail calculation, topic-wise breakdowns, and strict concealment of correct answers/explanations until `results_released = true`.
-8. **Analytics & Personalized Recommendations** (`services/analyticsService.ts`, `services/recommendationService.ts`) — 100% live PostgreSQL aggregations for Admin, Instructor, and Student dashboards; automatic recommendations whenever a student scores **< 50%** in any topic, linking directly to matching course materials.
-9. **Search, Filtering & Reporting** (`routes/reports.ts`, `pages/shared/ReportsPage.tsx`) — Search/filter across users, courses, materials, questions, assessments, and 1-click CSV export.
-10. **Fictional Demonstration Data Seeder** (`backend/src/db/seed.ts`) — Idempotent seed with 9 users, 4 courses, 10 learning materials, 25 questions (approved + pending AI), 4 assessments, and 14 completed graded attempts.
+### Admin Module
+- Create and manage student and instructor accounts
+- Course creation, editing, and assignment to instructors
+- Enrollment request approval and rejection workflow
+- Platform-wide analytics and performance monitoring
+- Assessment monitoring across all courses
+- CSV report export for students, instructors, and assessments
+- Real-time notifications when students register or request enrollment
+
+### Instructor Module
+- Access only assigned courses (strict backend enforcement)
+- Topic and module group management with ordering
+- Learning material uploads — PDF, DOC, PPT, IMAGE, VIDEO, LINK, NOTES
+- AI Question Studio with three-tier generation (Gemini → OpenAI → NLP)
+- Question review queue — approve or reject with notes
+- Assessment creation with configurable timer, passing marks, and publication
+- Results release control — students cannot see correct answers until released
+- Student performance analytics with topic-wise breakdown
+- Real-time notifications for new enrollments
+
+### Student Module
+- Browse and request enrollment in available courses
+- Access only approved enrolled courses
+- Topic-by-topic learning progress tracking
+- Persistent-timer MCQ assessments (server-side timer survives page refresh)
+- Auto-submission when timer expires
+- Results with per-question breakdown (shown only after instructor releases)
+- Academic progress page with topic-wise score analysis
+- Automatic personalized recommendations for topics scoring below 50%
+- Learning Recommendations linking directly to relevant materials
+
+### Messaging System
+- WhatsApp-style real-time chat using Socket.IO
+- Role-based communication permissions:
+  - Students → assigned instructors + Admin only
+  - Instructors → enrolled students + Admin only
+  - Admin → everyone
+- Message types: Text, Image, Document (PDF/DOC/PPT/XLS/TXT), Voice recording
+- Message reply, delete, typing indicators, online status
+- Right-click on conversation to delete chat
+- Unread message badge in sidebar
 
 ---
 
-## Local Installation & Execution
+## API Endpoints
+
+### Authentication — `/api/auth`
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/register` | Student self-registration |
+| POST | `/login` | Login for all roles |
+| GET | `/me` | Get current user profile |
+| PUT | `/profile` | Update profile fields |
+| PUT | `/password` | Change password (authenticated) |
+| POST | `/forgot-password` | Request password reset email |
+| POST | `/reset-password` | Reset password with token |
+| GET | `/verify-email` | Verify email address |
+
+### Admin — `/api/admin`
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/users` | List users with filters |
+| POST | `/users` | Create user (any role) |
+| PUT | `/users/:id` | Update user |
+| DELETE | `/users/:id` | Delete user |
+| GET | `/assignments` | List course assignments |
+| POST | `/assignments` | Assign instructor to course |
+| DELETE | `/assignments/:courseId` | Remove assignment |
+| GET | `/enrollment-requests` | List all enrollment requests |
+| POST | `/enrollment-requests/:id/approve` | Approve enrollment |
+| POST | `/enrollment-requests/:id/reject` | Reject with reason |
+
+### Courses — `/api/courses`
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | List courses (role-filtered) |
+| POST | `/:id/request-enrollment` | Student requests enrollment |
+
+### Assessments — `/api/assessments`
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | List assessments |
+| POST | `/` | Create assessment |
+| GET | `/:id` | Get assessment details |
+| PUT | `/:id` | Update assessment |
+| POST | `/:id/publish` | Publish to students |
+| POST | `/:id/release-results` | Release results to students |
+
+### Attempts — `/api/attempts`
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/start` | Start attempt, record `expires_at` |
+| PUT | `/:id/answers` | Save individual answer |
+| POST | `/:id/submit` | Submit and trigger auto-grading |
+| GET | `/:id` | Get attempt with remaining time |
+
+### Questions — `/api/questions`
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | List questions |
+| POST | `/generate` | Generate questions via AI |
+| PUT | `/:id/approve` | Approve question |
+| PUT | `/:id/reject` | Reject with note |
+| POST | `/bulk-approve` | Approve multiple at once |
+
+### Chat — `/api/chat`
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/contacts` | List contacts I can message |
+| GET | `/conversations` | List my conversations |
+| POST | `/conversations` | Start or get conversation |
+| GET | `/conversations/:id/messages` | Load message history |
+| POST | `/conversations/:id/messages` | Send text message |
+| POST | `/conversations/:id/upload` | Send file/image/voice |
+| DELETE | `/messages/:id` | Delete a message |
+| DELETE | `/conversations/:id` | Delete conversation (for me) |
+| GET | `/unread` | Total unread count |
+
+---
+
+## Database Design
+
+### Tables (18 total)
+
+| Table | Description |
+|---|---|
+| `users` | All roles in one table — `role` column distinguishes Admin/Instructor/Student |
+| `courses` | Course catalog — `instructor_id` foreign key controls access |
+| `enrollments` | Student ↔ Course junction — `status`: PENDING / APPROVED / REJECTED |
+| `topics` | Hierarchical course topics with `module_group` and `topic_order` |
+| `learning_materials` | Files, links, notes, and text content per topic |
+| `questions` | MCQ questions with `status`: PENDING_REVIEW / APPROVED / REJECTED |
+| `assessments` | Timed assessments with `passing_marks_pct`, `start_date`, `end_date` |
+| `assessment_questions` | Assessment ↔ Question junction with per-question marks |
+| `assessment_attempts` | Per-student attempt with `expires_at` for persistent timer |
+| `attempt_answers` | Individual answer per question per attempt |
+| `recommendations` | Auto-generated topic recommendations when score < 50% |
+| `topic_completions` | Student progress per topic — NOT_STARTED / IN_PROGRESS / COMPLETED |
+| `material_views` | Tracks which materials each student has viewed |
+| `notifications` | System notifications per user with `is_read` flag |
+| `instructor_activities` | Audit log of instructor actions |
+| `conversations` | Chat conversation metadata |
+| `conversation_participants` | User ↔ Conversation membership with `last_read_at` |
+| `messages` | Chat messages — TEXT / IMAGE / DOCUMENT / VOICE |
+| `message_receipts` | Delivery and read receipt per message per user |
+| `password_reset_tokens` | Time-limited tokens for password reset flow |
+| `email_verification_tokens` | Time-limited tokens for email verification |
+
+### Key Relationships
+```
+users ──< enrollments >── courses ──< topics ──< learning_materials
+                                            └──< assessments ──< assessment_questions >── questions
+                                                        └──< assessment_attempts ──< attempt_answers
+users ──< recommendations
+users ──< notifications
+users ──< conversation_participants >── conversations ──< messages ──< message_receipts
+```
+
+---
+
+## AI Integration
+
+The AI service (`backend/src/services/aiService.ts`) uses a two-tier fallback chain:
+
+```
+1. Google Gemini API (gemini-2.0-flash)
+        ↓ fails or no key
+2. Built-in NLP Generator (always works, zero API keys)
+```
+
+### Generation Workflow
+1. Instructor selects course, topic, difficulty, count, and question style (Theory / Coding / Problem Solving / Mixed)
+2. Frontend POSTs to `POST /api/questions/generate`
+3. Backend extracts text from the selected learning material (PDF parsed via `pdf-parse`)
+4. Material content + topic + difficulty + count sent to Gemini API as a structured prompt
+5. Gemini returns JSON array of MCQ objects
+6. Backend validates, deduplicates, and saves each question with `status = PENDING_REVIEW`
+7. Instructor reviews in Question Bank — approves or rejects with optional note
+8. Only `APPROVED` questions can be added to published assessments
+
+### Built-in NLP Bank
+`backend/src/services/multiStyleBank.ts` contains 500+ hand-crafted questions across:
+- Java Programming (Theory, Coding, Problem Solving)
+- Web Development (HTML, CSS, JavaScript)
+- Machine Learning (Theory, Math, Applied)
+- Data Science (Statistics, Analytics, SQL)
+
+---
+
+## Deployment
+
+### Frontend — Vercel
+- Repository: `samatha-reddy18/Student_Learning_and_Performance_Analytics_Platform`
+- Root directory: `frontend`
+- Build command: `npm run build`
+- Output: `dist`
+- Environment variable: `VITE_API_URL=https://edupulse-analytics-api.onrender.com/api`
+- Auto-deploys on every push to `main`
+
+### Backend — Render
+- Defined in `render.yaml` (Render Blueprint)
+- Root directory: `backend`
+- Build command: `npm install && npm run build`
+- Start command: `npm start`
+- Health check: `/api/health`
+- Node version: 20+
+
+### render.yaml Summary
+```yaml
+services:
+  - type: web
+    name: edupulse-analytics-api
+    env: node
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+
+databases:
+  - name: edupulse-postgres
+    plan: free
+    databaseName: edupulse
+```
+
+---
+
+## Local Setup
 
 ### Prerequisites
-- Node.js 20+ and npm
-- *(Optional)* External PostgreSQL 14+ instance (if omitted, embedded PostgreSQL via PGlite initializes automatically in `backend/data/pgdata`)
+- Node.js 20+
+- npm 9+
+- PostgreSQL 14+ *(optional — embedded PGlite runs automatically without it)*
 
 ### Steps
+
 ```bash
-# 1. Clone the repository
-git clone <your-repo-url>
+# 1. Clone
+git clone https://github.com/samatha-reddy18/Student_Learning_and_Performance_Analytics_Platform.git
 cd Student_Learning_and_Performance_Analytics_Platform
 
-# 2. Install all dependencies (root, backend, frontend)
+# 2. Install all dependencies
 npm run install:all
 
-# 3. Configure environment variables (optional for zero-config local run)
+# 3. Configure backend environment
 cp backend/.env.example backend/.env
+# Edit backend/.env — set DATABASE_URL if using external PostgreSQL
+# Leave DATABASE_URL empty to use embedded PGlite automatically
+
+# 4. Configure frontend environment
 cp frontend/.env.example frontend/.env
+# Leave VITE_API_URL empty for local dev (uses Vite proxy to localhost:5000)
 
-# 4. Run database migrations & seed demo data
-# (Also runs automatically on server startup when AUTO_SEED=true)
-npm run db:migrate
-npm run db:seed
-
-# 5. Start backend (http://localhost:5000) and frontend (http://localhost:5173)
+# 5. Start both servers (runs concurrently)
 npm run dev
+# Backend:  http://localhost:5000
+# Frontend: http://localhost:5173
 ```
 
-### Production Build & Single-Server Start
+### Production Build
 ```bash
 npm run build
-npm run start
+npm start
+# Serves both API and frontend at http://localhost:5000
 ```
-The compiled Express server serves both `/api/*` endpoints and the production React bundle (`frontend/dist`) on `http://localhost:5000`.
 
 ---
 
-## Requirement & Business Rule Completion Checklist
+## Environment Variables
 
-- [x] User authentication & RBAC (Admin, Instructor, Student)
-- [x] Course & learning material management (file upload, notes, external links)
-- [x] AI-generated MCQ questions from topics, difficulty levels, or learning materials
-- [x] Instructor review, editing, approval/rejection of AI-generated questions
-- [x] Online MCQ assessments with configurable duration & passing marks
-- [x] Automatic grading & result generation
-- [x] Student, Instructor & Admin dashboards with Recharts topic-wise analytics
-- [x] Personalized learning recommendations for topics scoring below 50%
-- [x] Search, filtering & CSV reporting
-- [x] **Business Rule:** Students can access only their enrolled courses (enforced server-side)
-- [x] **Business Rule:** Assessment timers continue accurately after page refresh (server `expires_at` sync)
-- [x] **Business Rule:** Duplicate assessment submissions prevented (DB `UNIQUE` constraint + transactional `FOR UPDATE` guard returning HTTP `409`)
-- [x] **Business Rule:** Correct answers hidden until results are released (stripped from API payloads during attempt AND on result screen when `results_released = false`)
-- [x] **Business Rule:** AI-generated questions must be approved by instructor before publishing (enforced on attach and publish endpoints)
-- [x] **Business Rule:** Performance statistics calculated strictly from actual PostgreSQL records
-- [x] **Business Rule:** Students scoring below 50% in a topic receive relevant learning recommendations linked to course materials
-- [x] Works without evaluators providing personal API keys or paid subscriptions
+### Backend (`backend/.env`)
 
----
+| Variable | Required | Description |
+|---|---|---|
+| `PORT` | No | Server port (default: 5000) |
+| `NODE_ENV` | No | `development` or `production` |
+| `JWT_SECRET` | **Yes** | Secret key for signing JWT tokens |
+| `JWT_EXPIRES_IN` | No | Token expiry (default: `7d`) |
+| `DATABASE_URL` | No | PostgreSQL connection string — uses embedded PGlite if empty |
+| `AUTO_SEED` | No | Seed demo data on startup (default: `true`) |
+| `GEMINI_API_KEY` | No | Google Gemini API key for AI question generation |
+| `SMTP_USER` | No | Gmail address for sending emails |
+| `SMTP_PASS` | No | Gmail App Password (16-char) |
+| `RESEND_API_KEY` | No | Resend.com API key for email delivery |
+| `APP_URL` | No | Frontend URL for email reset links |
+| `FRONTEND_URL` | No | Allowed CORS origin |
 
-## AI Usage Declaration
-- **Development Assistance:** AI coding assistance was used to scaffold project structure, TypeScript routes, React UI components, and documentation; all business rules, database constraints, and flows were reviewed, compiled, and tested end-to-end.
-- **Runtime AI Integration:** The platform uses Google Gemini (`GEMINI_API_KEY`) or OpenAI (`OPENAI_API_KEY`) when configured. When no external key is supplied, the built-in deterministic NLP concept-extraction engine parses uploaded material sentences/definitions and generates contextual MCQs locally so evaluators never need paid API keys.
+### Frontend (`frontend/.env`)
 
----
-
-## Assumptions & Known Limitations
-- **Single attempt per student per assessment:** Enforced by `UNIQUE(assessment_id, student_id)` to guarantee duplicate submission prevention.
-- **Embedded PostgreSQL mode:** When `DATABASE_URL` is empty, PGlite runs PostgreSQL 16 in WASM persisted to `backend/data/pgdata`. For multi-instance cloud hosting, set `DATABASE_URL` to a managed PostgreSQL instance (Render Postgres, Neon, or Supabase).
-- **Local file uploads:** Uploaded learning materials are stored on local disk (`backend/uploads/`) alongside extracted text stored in PostgreSQL. On ephemeral free cloud hosts, binary files reset on container restart (extracted `content_text` remains preserved in PostgreSQL).
-- **Built-in NLP fallback:** While genuinely grounded in uploaded material text and CS/DBMS/ML/Web concept banks, it is rule-based rather than a large language model; connecting `GEMINI_API_KEY` unlocks open-domain LLM question generation.
-- **Self-registration role:** Public registration creates `STUDENT` accounts only; `INSTRUCTOR` and `ADMIN` accounts are provisioned by administrators.
+| Variable | Required | Description |
+|---|---|---|
+| `VITE_API_URL` | No | Backend API URL — empty in dev (uses Vite proxy) |
 
 ---
 
-## Deployment Guide (Render Blueprint)
-1. Push the repository to GitHub (keep private during development; switch to public before submission).
-2. In Render, select **New → Blueprint** and connect the GitHub repository (`render.yaml` provisions PostgreSQL + Web Service automatically).
-3. Optionally add `GEMINI_API_KEY` in Render Environment Variables (not required — built-in NLP generator works out of the box).
-4. Once deployed, verify `/api/health`, login with all three demo credentials, and record your narrated walkthrough video (<=15 minutes).
+## Business Rules
+
+| Rule | Implementation |
+|---|---|
+| **Persistent assessment timer** | `expires_at` stored in DB at start — backend recalculates remaining time on every request, browser clock is never trusted |
+| **Duplicate submission prevention** | `UNIQUE(assessment_id, student_id)` DB constraint + atomic transaction |
+| **Answer key hidden until released** | `results_released = false` → correct answers and explanations omitted from API response |
+| **AI question review gate** | Assessments with any `PENDING_REVIEW` question cannot be published |
+| **Role-based content access** | Instructor sees only assigned course content; Student sees only approved enrolled course content — enforced server-side |
+| **Automatic recommendations** | After grading, any topic with score < 50% triggers an upsert into `recommendations` with matching material links |
+| **Enrollment workflow** | Student requests → Admin approves/rejects → Instructor and Student both notified |
+| **Chat permissions** | Student ↔ enrolled instructor only; Student ↔ Admin always allowed; Instructor ↔ Admin always allowed; Student ↔ Student blocked |
+
+---
+
+## Author
+
+**Daggula Samatha Reddy** — DIGIT IT Internship Technical Assignment  
+Platform: EduPulse Analytics  
+GitHub: [samatha-reddy18/Student_Learning_and_Performance_Analytics_Platform](https://github.com/samatha-reddy18/Student_Learning_and_Performance_Analytics_Platform)

@@ -15,8 +15,10 @@ export const env = {
   pgliteDataDir: path.resolve(process.cwd(), process.env.PGLITE_DATA_DIR || './data/pgdata'),
   geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
   geminiModel: (process.env.GEMINI_MODEL || 'gemini-2.0-flash').trim(),
-  openaiApiKey: (process.env.OPENAI_API_KEY || '').trim(),
-  openaiModel: (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim(),
   autoSeed: (process.env.AUTO_SEED || 'true').toLowerCase() !== 'false',
   uploadDir: path.resolve(process.cwd(), 'uploads'),
+  smtpUser: (process.env.SMTP_USER || '').trim(),
+  smtpPass: (process.env.SMTP_PASS || '').trim(),
+  appUrl: (process.env.APP_URL || 'https://student-learning-and-performance-an.vercel.app').trim(),
+  resendApiKey: (process.env.RESEND_API_KEY || '').trim(),
 };

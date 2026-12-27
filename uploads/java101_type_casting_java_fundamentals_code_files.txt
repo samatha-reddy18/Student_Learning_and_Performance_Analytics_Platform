@@ -1,0 +1,17 @@
+// FundamentalsDemo.java
+import java.util.Scanner;
+
+public class FundamentalsDemo {
+  public static void main(String[] args) {
+    Scanner sc = new Scanner(System.in);
+    int a = 15, b = 4;
+    double division = (double) a / b; // Explicit widening cast
+    int truncated = (int) 9.85;       // Explicit narrowing cast
+    boolean isValid = (a > b) && (b != 0);
+
+    System.out.println("Exact division: " + division);
+    System.out.println("Truncated int: " + truncated);
+    System.out.println("Logical check: " + isValid);
+    sc.close();
+  }
+}

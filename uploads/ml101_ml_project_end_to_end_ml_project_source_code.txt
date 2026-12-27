@@ -1,0 +1,14 @@
+# train.py - End-to-End ML Capstone
+import joblib, pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import classification_report
+
+# df = pd.read_csv('student_performance.csv')
+# X, y = df.drop(['final_score','passed'], axis=1), df['passed']
+# X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
+# pipe = Pipeline([('scaler', StandardScaler()), ('clf', RandomForestClassifier(random_state=42))])
+# pipe.fit(X_tr, y_tr)
+# joblib.dump(pipe, 'student_outcome_model.joblib')

@@ -1,0 +1,10 @@
+capstone-app/
+├── frontend/src/{api,components,context,pages}
+├── backend/src/{config,middleware,models,routes}
+├── .env.example
+└── README.md
+
+Key API Endpoints:
+POST /api/auth/register | POST /api/auth/login
+GET  /api/listings      | POST /api/listings (Auth)
+POST /api/actions       | GET  /api/my-history (Auth)

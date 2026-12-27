@@ -1,0 +1,13 @@
+// CourseList.tsx
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+
+export function CourseList() {
+  const [courses, setCourses] = useState([]);
+  useEffect(() => {
+    fetch('/api/courses').then((r) => r.json()).then((d) => setCourses(d.courses));
+  }, []);
+  return (
+    <ul>{courses.map((c) => <li key={c.id}><Link to={`/courses/${c.id}`}>{c.title}</Link></li>)}</ul>
+  );
+}

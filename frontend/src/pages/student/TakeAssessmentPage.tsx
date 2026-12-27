@@ -4,6 +4,7 @@ import { Clock, ShieldAlert, CheckCircle2, Loader2, Send } from 'lucide-react';
 import { api, getApiError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { Badge, LoadingSpinner } from '../../components/ui';
+import { QuestionText } from '../../components/QuestionText';
 import { OptionKey } from '../../types';
 
 interface QuizQuestion {
@@ -226,9 +227,10 @@ export const TakeAssessmentPage: React.FC = () => {
             </div>
           </div>
 
-          <p className="text-lg font-semibold text-slate-900 leading-relaxed mb-6">
-            {currentQ.question_text}
-          </p>
+          <QuestionText
+            text={currentQ.question_text}
+            className="text-lg font-semibold text-slate-900 leading-relaxed mb-6"
+          />
 
           <div className="space-y-3">
             {(['A', 'B', 'C', 'D'] as OptionKey[]).map((key) => {

@@ -1,0 +1,8 @@
+Strings Coding Tasks:
+1. Check if two strings are anagrams ignoring spaces and case.
+2. Reverse each word in a sentence while preserving word order.
+3. Count vowels, consonants, digits, and special characters in a string.
+4. Implement palindrome check using StringBuilder.reverse().
+5. Find the first non-repeating character in a string.
+6. Compress a string using run-length encoding (e.g., aaabb -> a3b2).
+7. Benchmark concatenating 50,000 strings with String vs StringBuilder.

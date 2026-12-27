@@ -1,7 +1,9 @@
 import { env } from '../config/env';
+import { MULTI_STYLE_BANK, QuestionDomain, QuestionStyle, QuestionStyleChoice } from './multiStyleBank';
 
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
 export type OptionKey = 'A' | 'B' | 'C' | 'D';
+export type { QuestionStyle, QuestionStyleChoice };
 
 export interface GeneratedQuestion {
   topic: string;
@@ -15,6 +17,7 @@ export interface GeneratedQuestion {
   explanation: string;
   marks: number;
   ai_provider: string;
+  style?: QuestionStyle;
 }
 
 export interface GenerateQuestionsInput {
@@ -24,6 +27,9 @@ export interface GenerateQuestionsInput {
   materialTitle?: string;
   materialContent?: string;
   courseTitle?: string;
+  excludeQuestions?: string[];
+  questionStyle?: QuestionStyleChoice;
+  styleOffset?: number;
 }
 
 export async function generateMcqQuestions(input: GenerateQuestionsInput): Promise<{
@@ -53,28 +59,12 @@ export async function generateMcqQuestions(input: GenerateQuestionsInput): Promi
     }
   }
 
-  // 2. Try OpenAI API if configured
-  if (env.openaiApiKey) {
-    try {
-      const qs = await callOpenAI({ ...input, topic, difficulty, count: safeCount });
-      if (qs.length > 0) {
-        return {
-          provider: 'openai',
-          note: `Generated using OpenAI (${env.openaiModel}). Pending instructor review.`,
-          questions: qs,
-        };
-      }
-    } catch (err: any) {
-      console.warn('[AI] OpenAI API failed, falling back:', err?.message || err);
-    }
-  }
-
-  // 3. Built-in Intelligent NLP / Material-Aware Generator (Zero API key required!)
+  // 2. Built-in Intelligent NLP / Material-Aware Generator (Zero API key required!)
   const qs = generateWithBuiltinNlp({ ...input, topic, difficulty, count: safeCount });
   return {
     provider: 'builtin-nlp',
     note:
-      'Generated using EduPulse built-in NLP concept extractor (no external API key required). Set GEMINI_API_KEY or OPENAI_API_KEY to use an external LLM.',
+      'Generated using EduPulse built-in NLP concept extractor (no external API key required). Set GEMINI_API_KEY to use Google Gemini AI.',
     questions: qs,
   };
 }
@@ -84,8 +74,25 @@ function buildPrompt(input: GenerateQuestionsInput): string {
     ? `\nLearning Material ("${input.materialTitle || input.topic}"):\n"""\n${input.materialContent.slice(0, 8000)}\n"""\nBase the questions strictly on concepts in this learning material.`
     : `\nNo uploaded material provided; base questions on core academic concepts for topic "${input.topic}"${input.courseTitle ? ` in course "${input.courseTitle}"` : ''}.`;
 
+  const exclusions = (input.excludeQuestions || []).filter(Boolean).slice(0, 30);
+  const excludeBlock =
+    exclusions.length > 0
+      ? `\nIMPORTANT: Do NOT repeat or closely paraphrase any of these already-used/rejected questions:\n${exclusions.map((q, i) => `${i + 1}. ${q.slice(0, 140)}`).join('\n')}\n`
+      : '';
+
+  const styleChoice: QuestionStyleChoice = input.questionStyle || 'MIXED';
+  const styleDirective =
+    styleChoice === 'THEORY'
+      ? 'Make ALL questions conceptual/theoretical, prefixed with "[Theory] ".'
+      : styleChoice === 'CODING'
+      ? 'Make ALL questions coding/output-tracing/debugging MCQs with short fenced code snippets (```lang ... ```), prefixed with "[Coding] ".'
+      : styleChoice === 'PROBLEM_SOLVING'
+      ? 'Make ALL questions scenario-based problem solving, complexity/math calculations, or architecture trade-offs, prefixed with "[Problem Solving] ".'
+      : 'Include a BALANCED MIX of question types: ~1/3 "[Theory] " conceptual questions, ~1/3 "[Coding] " code-output/syntax/bug-fix questions (using short fenced code blocks ```lang ... ```), and ~1/3 "[Problem Solving] " real-world scenario/calculation/design trade-off questions.';
+
   return `You are an expert university assessment author.
-Generate exactly ${input.count} multiple-choice questions (MCQs) with difficulty "${input.difficulty}" for topic "${input.topic}".${contextBlock}
+Generate exactly ${input.count} unique multiple-choice questions (MCQs) with difficulty "${input.difficulty}" for topic "${input.topic}".${contextBlock}${excludeBlock}
+Question Variety Requirement: ${styleDirective}
 
 Return ONLY a valid JSON array (no markdown fences, no commentary) where each object has:
 {
@@ -119,31 +126,6 @@ async function callGemini(input: GenerateQuestionsInput): Promise<GeneratedQuest
   const data: any = await res.json();
   const text: string = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
   return normalizeQuestions(text, input, 'gemini');
-}
-
-async function callOpenAI(input: GenerateQuestionsInput): Promise<GeneratedQuestion[]> {
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${env.openaiApiKey}`,
-    },
-    body: JSON.stringify({
-      model: env.openaiModel,
-      temperature: 0.4,
-      messages: [
-        { role: 'system', content: 'Output strictly a valid JSON array of MCQ objects.' },
-        { role: 'user', content: buildPrompt(input) },
-      ],
-    }),
-  });
-
-  if (!res.ok) {
-    throw new Error(`OpenAI HTTP ${res.status}: ${await res.text()}`);
-  }
-  const data: any = await res.json();
-  const text: string = data?.choices?.[0]?.message?.content || '';
-  return normalizeQuestions(text, input, 'openai');
 }
 
 function normalizeQuestions(
@@ -259,6 +241,56 @@ function buildCuratedFallback(topic: string, difficulty: Difficulty, count: numb
   const marks = difficulty === 'HARD' ? 3 : difficulty === 'MEDIUM' ? 2 : 1;
 
   const banks: Array<{ keywords: string[]; questions: Omit<GeneratedQuestion, 'topic' | 'difficulty' | 'marks' | 'ai_provider'>[] }> = [
+    {
+      keywords: ['java', 'jvm', 'jdk', 'jre', 'oop', 'constructor', 'encapsulation', 'inheritance', 'polymorphism', 'abstract', 'interface', 'exception', 'try', 'catch', 'finally', 'throw', 'string', 'stringbuilder', 'scanner', 'type casting', 'static', 'this', 'super', 'overloading', 'overriding'],
+      questions: [
+        {
+          question_text: `In Java, which component is responsible for converting bytecode (.class files) into platform-specific machine code at runtime?`,
+          option_a: 'JDK Compiler (javac)',
+          option_b: 'Java Virtual Machine (JVM)',
+          option_c: 'JavaDoc Generator',
+          option_d: 'JAR Archiver',
+          correct_option: 'B',
+          explanation: 'The JVM executes platform-independent bytecode and uses JIT compilation to convert it into native machine instructions.',
+        },
+        {
+          question_text: `Which keyword in Java prevents a subclass from overriding a method or extending a class?`,
+          option_a: 'static',
+          option_b: 'super',
+          option_c: 'final',
+          option_d: 'abstract',
+          correct_option: 'C',
+          explanation: 'Marking a method final prevents overriding, and marking a class final prevents inheritance.',
+        },
+        {
+          question_text: `In Java exception handling, which block always executes regardless of whether an exception was thrown or caught (unless the JVM exits)?`,
+          option_a: 'try block',
+          option_b: 'catch block',
+          option_c: 'finally block',
+          option_d: 'throws clause',
+          correct_option: 'C',
+          explanation: 'The finally block is designed for cleanup code (like closing streams or connections) and runs whether or not an exception occurred.',
+        },
+        {
+          question_text: `Which statement best differentiates StringBuilder from String in Java?`,
+          option_a: 'String is mutable while StringBuilder is immutable',
+          option_b: 'StringBuilder is mutable and avoids creating new objects on every modification',
+          option_c: 'StringBuilder cannot store alphabetic characters',
+          option_d: 'String is only available inside static methods',
+          correct_option: 'B',
+          explanation: 'String objects are immutable; StringBuilder modifies its internal character sequence in place, making repeated concatenation faster.',
+        },
+        {
+          question_text: `Which OOP feature allows a subclass to provide a specific implementation of a method already declared in its superclass?`,
+          option_a: 'Method overloading',
+          option_b: 'Method overriding (Runtime polymorphism)',
+          option_c: 'Type casting',
+          option_d: 'Variable shadowing',
+          correct_option: 'B',
+          explanation: 'Method overriding keeps the same method signature in the subclass and is resolved dynamically at runtime.',
+        },
+      ],
+    },
     {
       keywords: ['tree', 'bst', 'graph', 'stack', 'queue', 'array', 'linked', 'sort', 'search', 'algorithm', 'complexity', 'dsa', 'data structure'],
       questions: [
@@ -515,10 +547,80 @@ function buildCuratedFallback(topic: string, difficulty: Difficulty, count: numb
 }
 
 function generateWithBuiltinNlp(input: GenerateQuestionsInput): GeneratedQuestion[] {
-  const { topic, difficulty, count, materialContent, materialTitle } = input;
+  const { topic, difficulty, count, materialContent, materialTitle, courseTitle } = input;
+  const styleChoice: QuestionStyleChoice = input.questionStyle || 'MIXED';
   const marks = difficulty === 'HARD' ? 3 : difficulty === 'MEDIUM' ? 2 : 1;
-  const generated: GeneratedQuestion[] = [];
+  const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const excludedSet = new Set((input.excludeQuestions || []).map(normalize));
+  const seen = new Set<string>();
+  const searchSpace = `${topic} ${courseTitle || ''} ${materialTitle || ''}`.toLowerCase();
 
+  // Detect course domain strictly so Java/Web questions NEVER leak into ML/DS (and vice versa!)
+  const detectDomain = (): QuestionDomain | null => {
+    const ct = (courseTitle || '').toLowerCase();
+    const tp = topic.toLowerCase();
+    if (ct.includes('machine learning') || ct.includes('ml ')) return 'ML';
+    if (ct.includes('data analytics') || ct.includes('data science')) return 'DS';
+    if (ct.includes('web')) return 'WEB';
+    if (ct.includes('java')) return 'JAVA';
+    if (/\b(regression|random forest|svm|knn|k-means|clustering|model evaluation|preprocessing)\b/.test(tp)) return 'ML';
+    if (/\b(power bi|tableau|pandas|seaborn|matplotlib|exploratory data|data cleaning)\b/.test(tp)) return 'DS';
+    if (/\b(html|css|flexbox|react|express|mongodb|jwt|dom|async\/await)\b/.test(tp)) return 'WEB';
+    if (/\b(jvm|jdk|jre|java|hashmap|arraylist|stringbuilder|jdbc|inheritance|polymorphism)\b/.test(tp)) return 'JAVA';
+    return null;
+  };
+
+  const targetDomain = detectDomain();
+  const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const hasWordMatch = (haystack: string, kw: string) => {
+    const rx = new RegExp(`(?:^|[^a-z0-9])${escapeRx(kw.toLowerCase())}(?:$|[^a-z0-9])`, 'i');
+    return rx.test(haystack);
+  };
+
+  const scoreItem = (keywords: string[]) => {
+    let score = 0;
+    const topicLower = topic.toLowerCase();
+    for (const kw of keywords) {
+      if (hasWordMatch(topicLower, kw)) score += 6;
+      else if (hasWordMatch(searchSpace, kw)) score += 1;
+    }
+    return score;
+  };
+
+  const buckets: Record<QuestionStyle, GeneratedQuestion[]> = {
+    THEORY: [],
+    CODING: [],
+    PROBLEM_SOLVING: [],
+  };
+
+  const pool = targetDomain
+    ? MULTI_STYLE_BANK.filter((q) => q.domain === targetDomain)
+    : MULTI_STYLE_BANK;
+
+  const ranked = pool
+    .map((q) => ({ q, score: scoreItem(q.keywords) }))
+    .filter((x) => (targetDomain ? true : x.score > 0))
+    .sort((a, b) => b.score - a.score);
+
+  for (const { q } of ranked) {
+    if (excludedSet.has(normalize(q.question_text))) continue;
+    buckets[q.style].push({
+      topic,
+      difficulty,
+      question_text: q.question_text,
+      option_a: q.option_a,
+      option_b: q.option_b,
+      option_c: q.option_c,
+      option_d: q.option_d,
+      correct_option: q.correct_option,
+      explanation: q.explanation,
+      marks,
+      ai_provider: 'builtin-nlp',
+      style: q.style,
+    });
+  }
+
+  // Extract material-grounded Theory concepts from uploaded PDFs/notes
   if (materialContent && materialContent.trim().length >= 60) {
     const concepts = extractConceptsFromMaterial(materialContent);
     const defaultDistractors = [
@@ -527,84 +629,193 @@ function generateWithBuiltinNlp(input: GenerateQuestionsInput): GeneratedQuestio
       'A manual workaround that disables automated verification',
       'A deprecated convention replaced by unindexed linear scanning',
     ];
-
-    for (let i = 0; i < concepts.length && generated.length < count; i++) {
+    for (let i = 0; i < concepts.length; i++) {
       const target = concepts[i];
-      const otherDefs = concepts
-        .filter((_, j) => j !== i)
-        .map((c) => capitalize(c.definition.slice(0, 110)));
-
-      const poolDistractors = [...otherDefs, ...defaultDistractors];
+      const otherDefs = concepts.filter((_, j) => j !== i).map((c) => capitalize(c.definition.slice(0, 110)));
       const correctText = capitalize(target.definition.slice(0, 120));
-
       const distractors: string[] = [];
-      for (const d of poolDistractors) {
-        if (d.toLowerCase() !== correctText.toLowerCase() && !distractors.includes(d)) {
-          distractors.push(d);
-        }
+      for (const d of [...otherDefs, ...defaultDistractors]) {
+        if (d.toLowerCase() !== correctText.toLowerCase() && !distractors.includes(d)) distractors.push(d);
         if (distractors.length === 3) break;
       }
-
       const rawOptions = deterministicShuffle([correctText, ...distractors], i + topic.length + count);
-      const correctOpt = pickCorrectKey(rawOptions, correctText);
-
-      const promptPrefix =
-        difficulty === 'HARD'
-          ? `According to "${materialTitle || topic}", which statement MOST accurately characterizes`
-          : difficulty === 'MEDIUM'
-          ? `Based on the course material on ${topic}, how is`
-          : `In the context of ${topic}, what best describes`;
-
-      generated.push({
-        topic,
-        difficulty,
-        question_text: `${promptPrefix} **${target.term}**${difficulty === 'MEDIUM' ? ' defined?' : '?'}`,
-        option_a: rawOptions[0],
-        option_b: rawOptions[1],
-        option_c: rawOptions[2],
-        option_d: rawOptions[3],
-        correct_option: correctOpt,
-        explanation: `From learning material "${materialTitle || topic}": "${target.sourceSentence}"`,
-        marks,
-        ai_provider: 'builtin-nlp',
-      });
-    }
-
-    // Also add reverse term-identification questions if more needed
-    for (let i = 0; i < concepts.length && generated.length < count; i++) {
-      const target = concepts[i];
-      const otherTerms = concepts.filter((_, j) => j !== i).map((c) => c.term);
-      const fallbackTerms = ['Linear Buffer', 'Static Alias', 'Passive Proxy', 'Unbounded Cache'];
-      const distractors: string[] = [];
-      for (const t of [...otherTerms, ...fallbackTerms]) {
-        if (t.toLowerCase() !== target.term.toLowerCase() && !distractors.includes(t)) {
-          distractors.push(t);
-        }
-        if (distractors.length === 3) break;
+      const qText = `[Theory] Based on "${materialTitle || topic}", how is ${target.term} defined?`;
+      if (!excludedSet.has(normalize(qText))) {
+        buckets.THEORY.push({
+          topic,
+          difficulty,
+          question_text: qText,
+          option_a: rawOptions[0],
+          option_b: rawOptions[1],
+          option_c: rawOptions[2],
+          option_d: rawOptions[3],
+          correct_option: pickCorrectKey(rawOptions, correctText),
+          explanation: `From "${materialTitle || topic}": "${target.sourceSentence}"`,
+          marks,
+          ai_provider: 'builtin-nlp',
+          style: 'THEORY',
+        });
       }
-      const rawOptions = deterministicShuffle([target.term, ...distractors], i * 3 + 5);
-      const correctOpt = pickCorrectKey(rawOptions, target.term);
-
-      generated.push({
-        topic,
-        difficulty,
-        question_text: `Which concept from "${materialTitle || topic}" ${target.definition.toLowerCase().startsWith('a ') || target.definition.toLowerCase().startsWith('an ') || target.definition.toLowerCase().startsWith('the ') ? 'is described as' : 'corresponds to'}: "${target.definition.slice(0, 120)}"?`,
-        option_a: rawOptions[0],
-        option_b: rawOptions[1],
-        option_c: rawOptions[2],
-        option_d: rawOptions[3],
-        correct_option: correctOpt,
-        explanation: `Source sentence: "${target.sourceSentence}"`,
-        marks,
-        ai_provider: 'builtin-nlp',
-      });
     }
   }
 
-  if (generated.length < count) {
-    const fallback = buildCuratedFallback(topic, difficulty, count - generated.length);
-    generated.push(...fallback);
+  // Pick in balanced rotation according to requested style mix!
+  const rotation: QuestionStyle[] =
+    styleChoice === 'MIXED' ? ['THEORY', 'CODING', 'PROBLEM_SOLVING'] : [styleChoice];
+
+  const unique: GeneratedQuestion[] = [];
+  const cursors: Record<QuestionStyle, number> = { THEORY: 0, CODING: 0, PROBLEM_SOLVING: 0 };
+
+  let rounds = 0;
+  const startOffset = input.styleOffset ? input.styleOffset % rotation.length : 0;
+  while (unique.length < count && rounds < count * 3) {
+    const style = rotation[(rounds + startOffset) % rotation.length];
+    rounds++;
+    const list = buckets[style];
+    while (cursors[style] < list.length) {
+      const cand = list[cursors[style]++];
+      const key = normalize(cand.question_text);
+      if (!excludedSet.has(key) && !seen.has(key)) {
+        seen.add(key);
+        unique.push(cand);
+        break;
+      }
+    }
   }
 
-  return generated.slice(0, count);
+  // Fill remaining slots from other matched styles when MIXED
+  if (unique.length < count && styleChoice === 'MIXED') {
+    for (const st of ['THEORY', 'CODING', 'PROBLEM_SOLVING'] as QuestionStyle[]) {
+      for (const cand of buckets[st]) {
+        if (unique.length >= count) break;
+        const key = normalize(cand.question_text);
+        if (!excludedSet.has(key) && !seen.has(key)) {
+          seen.add(key);
+          unique.push(cand);
+        }
+      }
+    }
+  }
+
+  // Legacy curated fallback ONLY when no domain bank matched
+  if (!targetDomain && unique.length < count) {
+    for (const cand of buildCuratedFallback(topic, difficulty, count + 6)) {
+      if (unique.length >= count) break;
+      const taggedText = cand.question_text.startsWith('[') ? cand.question_text : `[Theory] ${cand.question_text}`;
+      const key = normalize(taggedText);
+      if (!excludedSet.has(key) && !seen.has(key)) {
+        seen.add(key);
+        unique.push({ ...cand, question_text: taggedText, style: 'THEORY' });
+      }
+    }
+  }
+
+  // Dynamic multi-style variant templates so rejecting 10/10 ALWAYS returns 10 fresh, balanced Theory + Coding + Problem-Solving MCQs
+  const variantTemplates: Array<{
+    style: QuestionStyle;
+    stem: (t: string, n: number) => string;
+    correct: (t: string) => string;
+    distractors: (t: string) => [string, string, string];
+    explain: (t: string) => string;
+  }> = [
+    {
+      style: 'THEORY',
+      stem: (t, n) => `[Theory] (#${n}) Which principle BEST summarizes the core purpose of ${t}?`,
+      correct: (t) => `Applying ${t} according to its fundamental contract, invariants, and documented rules`,
+      distractors: (t) => [
+        `Bypassing all standard constraints and validation rules of ${t}`,
+        `Treating ${t} as a purely visual CSS styling property`,
+        `Replacing ${t} with hard-coded static outputs in every case`,
+      ],
+      explain: (t) => `Understanding the core purpose and invariants of ${t} prevents misuse and ensures correctness.`,
+    },
+    {
+      style: 'CODING',
+      stem: (t, n) => `[Coding] (#${n}) When implementing ${t}, which code practice prevents the most common runtime bugs?\n\`\`\`text\n// Validate inputs -> execute ${t} logic -> handle edge cases & errors\n\`\`\``,
+      correct: (t) => `Explicitly validating preconditions/nulls, handling exceptions cleanly, and asserting outputs for ${t}`,
+      distractors: () => [
+        `Omitting all boundary checks and swallowing errors with empty catch blocks`,
+        `Hard-coding magic constants without verifying input size or type`,
+        `Skipping tests and mutating shared global variables concurrently`,
+      ],
+      explain: (t) => `Defensive input validation, clear error handling, and boundary assertions eliminate common ${t} bugs.`,
+    },
+    {
+      style: 'PROBLEM_SOLVING',
+      stem: (t, n) => `[Problem Solving] (#${n}) A system using ${t} slows down 10x and fails on edge-case inputs in production. What is the BEST engineering approach?`,
+      correct: (t) => `Profile the bottleneck, isolate a minimal failing test case, and optimize/fix the ${t} logic systematically`,
+      distractors: () => [
+        `Disable all automated tests and deploy random guesses`,
+        `Increase UI font size while ignoring backend logs`,
+        `Delete error logs so failures stop appearing in monitoring`,
+      ],
+      explain: (t) => `Reproducing edge cases and profiling bottlenecks ensures targeted, reliable fixes for ${t}.`,
+    },
+    {
+      style: 'CODING',
+      stem: (t, n) => `[Coding] (#${n}) Which test structure BEST verifies correctness of a ${t} function?\n\`\`\`text\n// Arrange sample + edge inputs -> Act -> Assert expected output\n\`\`\``,
+      correct: (t) => `Testing normal cases, empty/boundary inputs, and invalid error paths for ${t}`,
+      distractors: () => [
+        `Testing only one happy-path input manually once`,
+        `Checking that the file name contains no uppercase letters`,
+        `Removing assertions so the test suite always passes`,
+      ],
+      explain: (t) => `Covering happy paths, boundaries, and error paths verifies ${t} robustly.`,
+    },
+    {
+      style: 'PROBLEM_SOLVING',
+      stem: (t, n) => `[Problem Solving] (#${n}) When choosing between two designs involving ${t}, which trade-off evaluation is MOST sound?`,
+      correct: (t) => `Comparing correctness, time/space complexity, maintainability, and real requirements for ${t}`,
+      distractors: () => [
+        `Picking whichever design has the most lines of duplicated code`,
+        `Ignoring performance limits and security implications`,
+        `Choosing blindly without analyzing constraints`,
+      ],
+      explain: (t) => `Strong engineering decisions weigh correctness, performance, and maintainability around ${t}.`,
+    },
+    {
+      style: 'THEORY',
+      stem: (t, n) => `[Theory] (#${n}) What distinguishes deep mastery of ${t} from surface memorization?`,
+      correct: (t) => `Explaining why ${t} works, predicting trade-offs, and applying it correctly to unseen problems`,
+      distractors: () => [
+        `Memorizing one snippet without understanding how it behaves`,
+        `Avoiding debugging and hands-on practice tasks`,
+        `Applying identical code blindly regardless of constraints`,
+      ],
+      explain: (t) => `Conceptual mastery of ${t} enables confident reasoning on unfamiliar problems.`,
+    },
+  ];
+
+  let attempt = (input.excludeQuestions?.length || 0) + 1;
+  let guard = 0;
+  while (unique.length < count && guard < 150) {
+    guard++;
+    const desiredStyle = rotation[(unique.length + guard) % rotation.length];
+    const candidates = variantTemplates.filter((v) => v.style === desiredStyle);
+    const tpl = candidates[(attempt + guard) % candidates.length];
+    const qText = tpl.stem(topic, attempt);
+    const key = normalize(qText);
+    if (!excludedSet.has(key) && !seen.has(key)) {
+      const correctAns = tpl.correct(topic);
+      const opts = deterministicShuffle([correctAns, ...tpl.distractors(topic)], attempt * 7 + guard);
+      seen.add(key);
+      unique.push({
+        topic,
+        difficulty,
+        question_text: qText,
+        option_a: opts[0],
+        option_b: opts[1],
+        option_c: opts[2],
+        option_d: opts[3],
+        correct_option: pickCorrectKey(opts, correctAns),
+        explanation: tpl.explain(topic),
+        marks,
+        ai_provider: 'builtin-nlp',
+        style: tpl.style,
+      });
+    }
+    attempt++;
+  }
+
+  return unique.slice(0, count);
 }

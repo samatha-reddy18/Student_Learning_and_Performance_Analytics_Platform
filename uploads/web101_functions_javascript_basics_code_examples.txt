@@ -1,0 +1,9 @@
+// js_basics.js
+const students = [
+  { name: 'Ramya', score: 88 },
+  { name: 'Isha', score: 62 },
+  { name: 'Rohit', score: 45 },
+];
+const passed = students.filter((s) => s.score >= 50).map((s) => s.name);
+const avg = students.reduce((sum, s) => sum + s.score, 0) / students.length;
+console.log({ passed, avg });

@@ -1,0 +1,6 @@
+Matplotlib & Seaborn Lab Exercises:
+1. Plot monthly revenue trend using sns.lineplot() with labeled axes and grid.
+2. Create a horizontal bar chart ranking top 10 products.
+3. Compare score distributions across courses using sns.boxplot().
+4. Visualize correlation matrix using sns.heatmap(corr, annot=True, cmap='coolwarm').
+5. Design a 2x2 Matplotlib dashboard subplot summarizing KPIs cleanly.

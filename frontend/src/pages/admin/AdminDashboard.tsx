@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Users,
+  GraduationCap,
   BookOpen,
-  ClipboardList,
-  Sparkles,
-  TrendingUp,
-  AlertTriangle,
+  UserPlus,
+  ClipboardCheck,
+  FileText,
   ArrowRight,
+  Activity,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -26,37 +27,51 @@ import { Badge, LoadingSpinner, PageHeader, StatCard } from '../../components/ui
 export const AdminDashboard: React.FC = () => {
   const { showToast } = useToast();
   const [data, setData] = useState<any>(null);
+  const [reqCounts, setReqCounts] = useState({ pending: 0, approved: 0, rejected: 0 });
+  const [pendingReqs, setPendingReqs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api
-      .get('/analytics/admin/dashboard')
-      .then((res) => setData(res.data))
+    Promise.all([
+      api.get('/analytics/admin/dashboard'),
+      api.get('/admin/enrollment-requests', { params: { status: 'PENDING' } }),
+    ])
+      .then(([dRes, rRes]) => {
+        setData(dRes.data);
+        setReqCounts(rRes.data.counts || { pending: 0, approved: 0, rejected: 0 });
+        setPendingReqs((rRes.data.requests || []).slice(0, 5));
+      })
       .catch((err) => showToast(getApiError(err), 'error'))
       .finally(() => setLoading(false));
   }, [showToast]);
 
-  if (loading) return <LoadingSpinner label="Loading platform analytics..." />;
+  if (loading) return <LoadingSpinner label="Loading admin dashboard..." />;
   if (!data) return null;
 
-  const { summary, coursePerformance } = data;
+  const {
+    summary,
+    recentStudents = [],
+    recentInstructors = [],
+    coursePerformance = [],
+    recentActivities = [],
+  } = data;
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
-        title="Admin Control Center"
-        subtitle="Platform-wide analytics calculated live from PostgreSQL database records."
+        title="Admin Dashboard"
+        subtitle="Platform-wide overview of students, instructors, courses, enrollments, assessments, and live activity."
         actions={
           <>
             <Link
-              to="/admin/users"
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              to="/admin/students"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Manage Users
+              Manage Students
             </Link>
             <Link
               to="/admin/courses"
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
             >
               Manage Courses
             </Link>
@@ -64,140 +79,182 @@ export const AdminDashboard: React.FC = () => {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      {/* 6 Required Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <StatCard
-          title="Students / Instructors"
-          value={`${summary.totalStudents} / ${summary.totalInstructors}`}
-          subtitle={`${summary.totalAdmins} admin account(s)`}
-          icon={<Users className="w-5 h-5" />}
+          title="Total Students"
+          value={summary.totalStudents}
+          icon={<Users className="w-4.5 h-4.5" />}
           accent="indigo"
         />
         <StatCard
-          title="Active Courses"
+          title="Total Instructors"
+          value={summary.totalInstructors}
+          icon={<GraduationCap className="w-4.5 h-4.5" />}
+          accent="violet"
+        />
+        <StatCard
+          title="Total Courses"
           value={summary.totalCourses}
-          subtitle={`${summary.totalMaterials} learning materials`}
-          icon={<BookOpen className="w-5 h-5" />}
+          icon={<BookOpen className="w-4.5 h-4.5" />}
           accent="sky"
         />
         <StatCard
-          title="Pass Rate & Avg Score"
-          value={`${summary.passRate}%`}
-          subtitle={`Avg ${summary.averageScore}% across ${summary.totalAttempts} submissions`}
-          icon={<TrendingUp className="w-5 h-5" />}
+          title="Total Enrollments"
+          value={summary.totalEnrollments}
+          icon={<UserPlus className="w-4.5 h-4.5" />}
           accent="emerald"
         />
         <StatCard
-          title="AI Review Queue"
-          value={summary.pendingQuestions}
-          subtitle={`${summary.aiQuestions} of ${summary.totalQuestions} questions AI-generated`}
-          icon={<Sparkles className="w-5 h-5" />}
+          title="Active Assessments"
+          value={summary.publishedAssessments}
+          subtitle={`${summary.totalAssessments} total`}
+          icon={<ClipboardCheck className="w-4.5 h-4.5" />}
           accent="amber"
+        />
+        <StatCard
+          title="Learning Materials"
+          value={summary.totalMaterials}
+          icon={<FileText className="w-4.5 h-4.5" />}
+          accent="rose"
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+      {/* Enrollment Request Status Summary */}
+      <div className="bg-white rounded-3xl border border-slate-100 p-5 shadow-[0_8px_30px_rgb(15,23,42,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900">Student Enrollment Requests</h2>
+          <div className="flex flex-wrap gap-2 mt-2">
+            <Badge variant="amber">Pending: {reqCounts.pending}</Badge>
+            <Badge variant="emerald">Approved: {reqCounts.approved}</Badge>
+            <Badge variant="rose">Rejected: {reqCounts.rejected}</Badge>
+          </div>
+          {pendingReqs.length > 0 && (
+            <p className="text-xs text-slate-500 mt-2">
+              Latest pending: {pendingReqs.map((r) => `${r.student_name} (${r.course_code})`).join(', ')}
+            </p>
+          )}
+        </div>
+        <Link
+          to="/admin/enrollments"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600 shrink-0"
+        >
+          Review Requests ({reqCounts.pending}) <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
+      {/* Course-wise Enrollment & Performance Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-3xl border border-slate-100 p-6 shadow-[0_8px_30px_rgb(15,23,42,0.04)]">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Average Score by Course</h2>
-              <p className="text-xs text-slate-500">Dashed line indicates 50% mastery threshold</p>
+              <h2 className="text-base font-bold text-slate-900">Course-Wise Student Enrollment</h2>
+              <p className="text-xs text-slate-500">Total enrolled students per course</p>
             </div>
-            <Link to="/reports" className="text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1">
-              Export CSV <ArrowRight className="w-3.5 h-3.5" />
+            <Link to="/admin/enrollments" className="text-xs font-bold text-[#2563eb] hover:underline inline-flex items-center gap-1">
+              Manage <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-          <div className="h-72">
+          <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={coursePerformance}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="code" tick={{ fontSize: 12 }} />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} unit="%" />
-                <Tooltip formatter={(val: any) => [`${val}%`, 'Avg Score']} />
-                <ReferenceLine y={50} stroke="#f43f5e" strokeDasharray="5 5" />
-                <Bar dataKey="avg_score" fill="#4f46e5" radius={[8, 8, 0, 0]} maxBarSize={56} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                <Tooltip formatter={(val: any) => [`${val} student(s)`, 'Enrolled']} />
+                <Bar dataKey="enrolled_students" fill="#10b981" radius={[8, 8, 0, 0]} maxBarSize={52} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 mb-4">Platform Health</h2>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
-                <div className="flex items-center gap-2.5 text-sm font-medium text-slate-700">
-                  <ClipboardList className="w-4 h-4 text-indigo-600" /> Published Assessments
-                </div>
-                <Badge variant="indigo">{summary.publishedAssessments} / {summary.totalAssessments}</Badge>
-              </div>
-              <div className="flex items-center justify-between p-3 rounded-xl bg-amber-50/70">
-                <div className="flex items-center gap-2.5 text-sm font-medium text-amber-900">
-                  <Sparkles className="w-4 h-4 text-amber-600" /> Pending AI Approvals
-                </div>
-                <Badge variant="amber">{summary.pendingQuestions}</Badge>
-              </div>
-              <div className="flex items-center justify-between p-3 rounded-xl bg-rose-50/70">
-                <div className="flex items-center gap-2.5 text-sm font-medium text-rose-900">
-                  <AlertTriangle className="w-4 h-4 text-rose-600" /> Active Recommendations
-                </div>
-                <Badge variant="rose">{summary.activeRecommendations}</Badge>
-              </div>
+        <div className="bg-white rounded-3xl border border-slate-100 p-6 shadow-[0_8px_30px_rgb(15,23,42,0.04)]">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Course-Wise Performance Overview</h2>
+              <p className="text-xs text-slate-500">Average assessment percentage (red line = 50%)</p>
             </div>
+            <Link to="/admin/analytics" className="text-xs font-bold text-[#2563eb] hover:underline inline-flex items-center gap-1">
+              Analytics <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
-
-          <div className="mt-6 pt-4 border-t border-slate-100 grid grid-cols-2 gap-2">
-            <Link
-              to="/admin/enrollments"
-              className="rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold py-2.5 text-center"
-            >
-              Enroll Students
-            </Link>
-            <Link
-              to="/instructor/questions"
-              className="rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold py-2.5 text-center"
-            >
-              Review AI Queue
-            </Link>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={coursePerformance}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="code" tick={{ fontSize: 12 }} />
+                <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 12 }} />
+                <Tooltip formatter={(val: any) => [`${val}%`, 'Avg Score']} />
+                <ReferenceLine y={50} stroke="#f43f5e" strokeDasharray="5 5" />
+                <Bar dataKey="avg_score" fill="#2563eb" radius={[8, 8, 0, 0]} maxBarSize={52} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
       </div>
 
-      <div className="mt-6 bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs">
-        <div className="px-6 py-4 border-b border-slate-100">
-          <h2 className="text-base font-bold text-slate-900">Course Performance Summary</h2>
+      {/* Recently Registered Students, Recently Added Instructors & Recent Platform Activities */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(15,23,42,0.04)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 className="text-sm font-bold text-slate-900">Recently Registered Students</h2>
+            <Link to="/admin/students" className="text-xs font-semibold text-[#2563eb] hover:underline">All</Link>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {recentStudents.map((s: any) => (
+              <div key={s.id} className="px-5 py-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900 truncate">{s.full_name}</p>
+                  <p className="text-[11px] text-slate-500 truncate">{s.roll_number || s.email}</p>
+                </div>
+                <Badge variant={s.is_active ? 'emerald' : 'rose'}>{s.is_active ? 'Active' : 'Inactive'}</Badge>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-6 py-3 font-semibold">Course</th>
-                <th className="px-6 py-3 font-semibold">Instructor</th>
-                <th className="px-6 py-3 font-semibold text-right">Students</th>
-                <th className="px-6 py-3 font-semibold text-right">Assessments</th>
-                <th className="px-6 py-3 font-semibold text-right">Attempts</th>
-                <th className="px-6 py-3 font-semibold text-right">Avg Score</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {coursePerformance.map((c: any) => (
-                <tr key={c.id} className="hover:bg-slate-50/70">
-                  <td className="px-6 py-3.5">
-                    <span className="font-semibold text-slate-900">{c.code}</span>
-                    <span className="text-slate-500 ml-2">{c.title}</span>
-                  </td>
-                  <td className="px-6 py-3.5 text-slate-600">{c.instructor_name || 'Unassigned'}</td>
-                  <td className="px-6 py-3.5 text-right tabular-nums">{c.enrolled_students}</td>
-                  <td className="px-6 py-3.5 text-right tabular-nums">{c.assessments_count}</td>
-                  <td className="px-6 py-3.5 text-right tabular-nums">{c.attempts_count}</td>
-                  <td className="px-6 py-3.5 text-right">
-                    <Badge variant={c.avg_score >= 70 ? 'emerald' : c.avg_score >= 50 ? 'amber' : 'rose'}>
-                      {c.avg_score}%
+
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(15,23,42,0.04)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 className="text-sm font-bold text-slate-900">Recently Added Instructors</h2>
+            <Link to="/admin/instructors" className="text-xs font-semibold text-[#2563eb] hover:underline">All</Link>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {recentInstructors.map((i: any) => (
+              <div key={i.id} className="px-5 py-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900 truncate">{i.full_name}</p>
+                  <p className="text-[11px] text-slate-500 truncate">{i.qualification || i.email}</p>
+                </div>
+                <Badge variant="violet">{i.assigned_courses} course(s)</Badge>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(15,23,42,0.04)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+            <Activity className="w-4 h-4 text-[#2563eb]" />
+            <h2 className="text-sm font-bold text-slate-900">Recent Platform Activities</h2>
+          </div>
+          <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+            {recentActivities.length === 0 ? (
+              <p className="p-6 text-center text-xs text-slate-400">No recent activities yet.</p>
+            ) : (
+              recentActivities.map((act: any, idx: number) => (
+                <div key={idx} className="px-5 py-3">
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <Badge variant={act.kind === 'SUBMISSION' ? 'emerald' : act.kind === 'ENROLLMENT' ? 'sky' : 'amber'}>
+                      {act.kind}
                     </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    <span className="text-[10px] text-slate-400">
+                      {act.ts ? new Date(act.ts).toLocaleDateString() : ''}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-700">{act.description}</p>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -11,15 +11,18 @@ import authRoutes from './routes/auth';
 import adminRoutes from './routes/admin';
 import courseRoutes from './routes/courses';
 import materialRoutes from './routes/materials';
+import topicRoutes from './routes/topics';
 import questionRoutes from './routes/questions';
 import assessmentRoutes from './routes/assessments';
 import attemptRoutes from './routes/attempts';
 import analyticsRoutes from './routes/analytics';
 import reportRoutes from './routes/reports';
+import notificationRoutes from './routes/notifications';
+import chatRoutes from './routes/chat';
 
 const app = express();
 
-app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: false }));
+app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: false, frameguard: false }));
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -38,8 +41,8 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: '5mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 app.get('/api/health', (_req, res) => {
   res.json({
@@ -53,12 +56,15 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/courses', courseRoutes);
+app.use('/api/topics', topicRoutes);
 app.use('/api/materials', materialRoutes);
 app.use('/api/questions', questionRoutes);
 app.use('/api/assessments', assessmentRoutes);
 app.use('/api/attempts', attemptRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/chat', chatRoutes);
 
 // Serve built frontend in production (single-server deployment option!)
 const frontendDist = path.resolve(process.cwd(), '../frontend/dist');

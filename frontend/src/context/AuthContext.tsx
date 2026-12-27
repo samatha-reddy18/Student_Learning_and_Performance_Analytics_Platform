@@ -14,6 +14,7 @@ interface AuthContextValue {
     department?: string;
     roll_number?: string;
   }) => Promise<User>;
+  updateUser: (user: User) => void;
   logout: () => void;
 }
 
@@ -77,6 +78,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return res.data.user;
   };
 
+  const updateUser = (updated: User) => {
+    setUser(updated);
+    localStorage.setItem('edupulse_user', JSON.stringify(updated));
+  };
+
   const logout = () => {
     localStorage.removeItem('edupulse_token');
     localStorage.removeItem('edupulse_user');
@@ -85,7 +91,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, updateUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

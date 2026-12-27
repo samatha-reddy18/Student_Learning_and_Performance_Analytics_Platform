@@ -1,0 +1,66 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 1724 >>
+stream
+0.145 0.388 0.922 rg
+0 718 612 74 re f
+1 1 1 rg
+BT /F2 10 Tf 40 768 Td (EDUPULSE ANALYTICS  |  JAVA101 - Java Programming) Tj ET
+BT /F2 16 Tf 40 742 Td (Java Collections Framework Slides \(PPT\)) Tj ET
+BT /F1 9 Tf 40 726 Td (8. Collections  >  Map and HashMap  |  Type: PPT  |  Faculty: Prof. Arjun) Tj ET
+0.12 0.16 0.23 rg
+0.145 0.388 0.922 rg
+BT /F2 11 Tf 40 688 Td (Collections Framework Core Interfaces:) Tj ET
+0.12 0.16 0.23 rg
+BT /F1 9.5 Tf 44 672 Td (- List \(ordered, allows duplicates\): ArrayList \(fast random access O\(1\)\), LinkedList) Tj ET
+BT /F1 9.5 Tf 44 658.5 Td (\(fast insert/delete at ends\).) Tj ET
+BT /F1 9.5 Tf 44 645 Td (- Set \(unique elements\): HashSet \(O\(1\) hash lookup\), LinkedHashSet \(insertion order\),) Tj ET
+BT /F1 9.5 Tf 44 631.5 Td (TreeSet \(sorted O\(log n\)\).) Tj ET
+BT /F1 9.5 Tf 44 618 Td (- Map \(key-value pairs, unique keys\): HashMap \(O\(1\) avg\), LinkedHashMap, TreeMap \(sorted) Tj ET
+BT /F1 9.5 Tf 44 604.5 Td (keys\).) Tj ET
+0.145 0.388 0.922 rg
+BT /F2 11 Tf 40 583 Td (Important Contract:) Tj ET
+0.12 0.16 0.23 rg
+BT /F1 9.5 Tf 44 567 Td (If you override equals\(\) on custom key objects, ALWAYS override hashCode\(\) consistently!) Tj ET
+0.145 0.388 0.922 rg
+BT /F2 11 Tf 40 545.5 Td (Generics & Iteration:) Tj ET
+0.12 0.16 0.23 rg
+BT /F1 9.5 Tf 44 529.5 Td (Use List<String> for compile-time type safety and iterate via enhanced for-loop,) Tj ET
+BT /F1 9.5 Tf 44 516 Td (Iterator, or forEach\(\).) Tj ET
+0.933 0.961 1 rg
+40 44 532 24 re f
+0.145 0.388 0.922 rg
+BT /F2 8.5 Tf 48 53 Td (Reference / Video Link: https://www.youtube.com/watch?v=rzA7UJ-hQn4) Tj ET
+0.45 0.50 0.58 rg
+BT /F1 8 Tf 40 24 Td (EduPulse Analytics Platform  -  Course Learning Material) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2171
+%%EOF

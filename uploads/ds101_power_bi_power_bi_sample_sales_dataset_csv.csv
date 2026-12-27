@@ -1,0 +1,6 @@
+date,region,segment,product,revenue,cost,profit
+2026-01-01,South,Enterprise,Cloud Suite,120000,72000,48000
+2026-01-08,North,SMB,Analytics Pro,45000,25000,20000
+2026-01-15,West,Enterprise,AI Copilot,160000,90000,70000
+2026-01-22,East,Consumer,Starter Plan,18000,11000,7000
+2026-02-01,South,SMB,Analytics Pro,52000,28000,24000

@@ -1,0 +1,7 @@
+Collections Coding Problems:
+1. Count word frequencies in a paragraph using HashMap<String, Integer>.
+2. Remove duplicate elements from an ArrayList while preserving order using LinkedHashSet.
+3. Sort a List<Student> by marks descending and then name ascending using Comparator.
+4. Implement a phone book directory with add, search, and delete using HashMap.
+5. Find the intersection and union of two sets using HashSet.
+6. Group employees by department into Map<String, List<Employee>>.

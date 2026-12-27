@@ -1,0 +1,9 @@
+student_id,dept,study_hrs,videos_watched,quiz_avg,final_pct
+S01,CSE,6.2,18,86,88
+S02,IT,3.1,8,58,61
+S03,AIML,7.0,22,92,94
+S04,CSE,2.2,5,44,46
+S05,IT,5.0,15,76,79
+S06,AIML,4.1,12,68,71
+S07,CSE,6.8,20,89,91
+S08,IT,1.9,4,39,42

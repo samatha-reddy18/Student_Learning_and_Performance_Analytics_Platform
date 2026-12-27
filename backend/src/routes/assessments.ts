@@ -18,8 +18,12 @@ const assessmentSchema = z.object({
   course_id: z.coerce.number().int().positive(),
   title: z.string().min(3).max(200),
   description: z.string().max(2000).optional(),
+  topics: z.array(z.string()).optional(),
   duration_minutes: z.coerce.number().int().min(1).max(300),
   passing_marks_pct: z.coerce.number().int().min(0).max(100).default(50),
+  passing_marks: z.coerce.number().min(0).optional(),
+  start_date: z.string().nullable().optional(),
+  end_date: z.string().nullable().optional(),
   due_date: z.string().nullable().optional(),
 });
 
@@ -36,7 +40,7 @@ router.get(
 
     if (req.user!.role === 'STUDENT') {
       params.push(req.user!.userId);
-      conditions.push(`EXISTS (SELECT 1 FROM enrollments e WHERE e.course_id = a.course_id AND e.student_id = $${params.length})`);
+      conditions.push(`EXISTS (SELECT 1 FROM enrollments e WHERE e.course_id = a.course_id AND e.student_id = $${params.length} AND e.status = 'APPROVED')`);
       conditions.push(`a.is_published = TRUE`);
     } else if (req.user!.role === 'INSTRUCTOR') {
       params.push(req.user!.userId);
@@ -61,8 +65,8 @@ router.get(
       const stuIdx = params.length;
       const result = await query(
         `SELECT a.id, a.course_id, c.code AS course_code, c.title AS course_title,
-                a.title, a.description, a.duration_minutes, a.passing_marks_pct, a.total_marks,
-                a.is_published, a.results_released, a.due_date, a.created_at,
+                a.title, a.description, a.topics_json, a.duration_minutes, a.passing_marks_pct, a.passing_marks, a.total_marks,
+                a.is_published, a.results_released, a.start_date, a.end_date, a.due_date, a.created_at,
                 (SELECT COUNT(*) FROM assessment_questions aq WHERE aq.assessment_id = a.id) AS question_count,
                 att.id AS attempt_id, att.status AS attempt_status, att.expires_at,
                 att.score_obtained, att.percentage, att.passed, att.submitted_at
@@ -220,7 +224,7 @@ router.get(
 
 router.post(
   '/',
-  requireRole('INSTRUCTOR', 'ADMIN'),
+  requireRole('INSTRUCTOR'),
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     const data = assessmentSchema.parse(req.body);
     const allowed = await canManageCourse(req.user!, data.course_id);
@@ -231,17 +235,21 @@ router.post(
 
     const result = await query(
       `INSERT INTO assessments
-         (course_id, created_by, title, description, duration_minutes, passing_marks_pct, due_date)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+         (course_id, created_by, title, description, topics_json, duration_minutes, passing_marks_pct, passing_marks, start_date, end_date, due_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING *`,
       [
         data.course_id,
         req.user!.userId,
         data.title.trim(),
         data.description || '',
+        JSON.stringify(data.topics || []),
         data.duration_minutes,
         data.passing_marks_pct,
-        data.due_date || null,
+        data.passing_marks ?? 0,
+        data.start_date || null,
+        data.end_date || null,
+        data.end_date || data.due_date || null,
       ]
     );
     res.status(201).json({ assessment: result.rows[0] });
@@ -275,6 +283,10 @@ router.put(
       params.push(data.description);
       sets.push(`description = $${params.length}`);
     }
+    if (data.topics !== undefined) {
+      params.push(JSON.stringify(data.topics));
+      sets.push(`topics_json = $${params.length}`);
+    }
     if (data.duration_minutes !== undefined) {
       params.push(data.duration_minutes);
       sets.push(`duration_minutes = $${params.length}`);
@@ -282,6 +294,18 @@ router.put(
     if (data.passing_marks_pct !== undefined) {
       params.push(data.passing_marks_pct);
       sets.push(`passing_marks_pct = $${params.length}`);
+    }
+    if (data.passing_marks !== undefined) {
+      params.push(data.passing_marks);
+      sets.push(`passing_marks = $${params.length}`);
+    }
+    if (data.start_date !== undefined) {
+      params.push(data.start_date);
+      sets.push(`start_date = $${params.length}`);
+    }
+    if (data.end_date !== undefined) {
+      params.push(data.end_date);
+      sets.push(`end_date = $${params.length}`);
     }
     if (data.due_date !== undefined) {
       params.push(data.due_date);
@@ -412,7 +436,7 @@ router.post(
       res.status(404).json({ error: 'Assessment not found.' });
       return;
     }
-    const allowed = await canManageCourse(req.user!, Number(aRes.rows[0].course_id));
+    const allowed = req.user!.role === 'ADMIN' || (await canManageCourse(req.user!, Number(aRes.rows[0].course_id)));
     if (!allowed) {
       res.status(403).json({ error: 'Not authorized to publish this assessment.' });
       return;
@@ -486,7 +510,7 @@ router.delete(
   requireRole('INSTRUCTOR', 'ADMIN'),
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     const id = Number(req.params.id);
-    const aRes = await query('SELECT course_id FROM assessments WHERE id = $1', [id]);
+    const aRes = await query('SELECT course_id, is_published FROM assessments WHERE id = $1', [id]);
     if (aRes.rows.length === 0) {
       res.status(404).json({ error: 'Assessment not found.' });
       return;
@@ -494,6 +518,10 @@ router.delete(
     const allowed = await canManageCourse(req.user!, Number(aRes.rows[0].course_id));
     if (!allowed) {
       res.status(403).json({ error: 'Not authorized to delete this assessment.' });
+      return;
+    }
+    if (req.user!.role === 'INSTRUCTOR' && aRes.rows[0].is_published) {
+      res.status(400).json({ error: 'Unpublish this assessment first — only draft assessments can be deleted.' });
       return;
     }
     await query('DELETE FROM assessments WHERE id = $1', [id]);

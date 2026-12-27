@@ -1,0 +1,9 @@
+student_id,age,study_hours,attendance_pct,department,passed
+101,20,4.5,88,AIML,Yes
+102,21,,62,CSE,No
+103,19,6.0,95,AIML,Yes
+104,22,2.0,55,IT,No
+105,,5.0,84,CSE,Yes
+106,20,1.5,48,AIML,No
+107,21,6.5,92,IT,Yes
+108,20,3.2,71,CSE,Yes

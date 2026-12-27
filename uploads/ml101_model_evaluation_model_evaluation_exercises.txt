@@ -1,0 +1,5 @@
+Model Evaluation Exercises:
+1. Build a confusion matrix manually and verify TP, TN, FP, FN.
+2. Compare Accuracy vs F1-score on a 95%/5% imbalanced fraud dataset.
+3. Run 5-fold StratifiedKFold cross-validation across 3 models.
+4. Plot Precision-Recall and ROC curves and pick the best threshold.

@@ -1,0 +1,13 @@
+// server.js
+import express from 'express';
+const app = express();
+app.use(express.json());
+const items = [{ id: 1, title: 'Web Starter' }];
+
+app.get('/api/items', (_req, res) => res.json({ items }));
+app.post('/api/items', (req, res) => {
+  const item = { id: items.length + 1, title: req.body.title };
+  items.push(item);
+  res.status(201).json({ item });
+});
+app.listen(5000, () => console.log('API running on :5000'));

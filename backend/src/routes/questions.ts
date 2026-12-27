@@ -11,7 +11,7 @@ import { asyncHandler } from '../middleware/errorHandler';
 import { generateMcqQuestions } from '../services/aiService';
 
 const router = Router();
-router.use(authenticate, requireRole('INSTRUCTOR', 'ADMIN'));
+router.use(authenticate, requireRole('INSTRUCTOR'));
 
 const questionSchema = z.object({
   course_id: z.coerce.number().int().positive(),
@@ -99,9 +99,11 @@ router.post(
     const schema = z.object({
       course_id: z.coerce.number().int().positive(),
       material_id: z.coerce.number().int().positive().nullable().optional(),
-      topic: z.string().max(120).optional(),
+      topic: z.string().max(160).optional(),
       difficulty: z.enum(['EASY', 'MEDIUM', 'HARD']).default('MEDIUM'),
-      count: z.coerce.number().int().min(1).max(15).default(3),
+      count: z.coerce.number().int().min(1).max(30).default(3),
+      question_style: z.enum(['MIXED', 'THEORY', 'CODING', 'PROBLEM_SOLVING']).default('MIXED'),
+      exclude_questions: z.array(z.string()).optional(),
     });
 
     const data = schema.parse(req.body);
@@ -139,6 +141,15 @@ router.post(
       return;
     }
 
+    const existingTextsRes = await query<{ question_text: string }>(
+      `SELECT question_text FROM questions WHERE course_id = $1`,
+      [data.course_id]
+    );
+    const excludeList = [
+      ...existingTextsRes.rows.map((r) => r.question_text),
+      ...(data.exclude_questions || []),
+    ];
+
     const aiResult = await generateMcqQuestions({
       topic,
       difficulty: data.difficulty,
@@ -146,6 +157,8 @@ router.post(
       materialTitle,
       materialContent,
       courseTitle: courseRes.rows[0].title,
+      excludeQuestions: excludeList,
+      questionStyle: data.question_style,
     });
 
     const savedQuestions: any[] = [];
@@ -182,6 +195,234 @@ router.post(
       note: aiResult.note,
       count: savedQuestions.length,
       questions: savedQuestions,
+    });
+  })
+);
+
+// Batch AI Question Generation across MULTIPLE selected topics (used in Create Assessment!)
+router.post(
+  '/generate-batch',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const schema = z.object({
+      course_id: z.coerce.number().int().positive(),
+      topics: z.array(z.string().min(1).max(160)).min(1),
+      difficulty: z.enum(['EASY', 'MEDIUM', 'HARD']).default('MEDIUM'),
+      count: z.coerce.number().int().min(1).max(30).default(5),
+      question_style: z.enum(['MIXED', 'THEORY', 'CODING', 'PROBLEM_SOLVING']).default('MIXED'),
+      exclude_questions: z.array(z.string()).optional(),
+    });
+
+    const data = schema.parse(req.body);
+    const allowed = await canManageCourse(req.user!, data.course_id);
+    if (!allowed) {
+      res.status(403).json({ error: 'Not authorized to generate questions for this course.' });
+      return;
+    }
+
+    const courseRes = await query('SELECT title FROM courses WHERE id = $1', [data.course_id]);
+    if (courseRes.rows.length === 0) {
+      res.status(404).json({ error: 'Course not found.' });
+      return;
+    }
+    const courseTitle = courseRes.rows[0].title;
+
+    const existingTextsRes = await query<{ question_text: string }>(
+      `SELECT question_text FROM questions WHERE course_id = $1`,
+      [data.course_id]
+    );
+    const runningExclude: string[] = [
+      ...existingTextsRes.rows.map((r) => r.question_text),
+      ...(data.exclude_questions || []),
+    ];
+
+    // Distribute requested count evenly across selected topics
+    const uniqueTopics = Array.from(new Set(data.topics.map((t) => t.trim()).filter(Boolean)));
+    const allocation: Array<{ topic: string; qty: number }> = [];
+    const base = Math.floor(data.count / uniqueTopics.length);
+    let rem = data.count % uniqueTopics.length;
+    for (const t of uniqueTopics) {
+      const qty = base + (rem > 0 ? 1 : 0);
+      if (rem > 0) rem--;
+      if (qty > 0) allocation.push({ topic: t, qty });
+    }
+
+    const savedQuestions: any[] = [];
+    let providerUsed = 'builtin-nlp';
+    let noteUsed = '';
+
+    let topicIdx = 0;
+    for (const item of allocation) {
+      // Pull best learning material for this topic to ground the AI questions!
+      const matRes = await query(
+        `SELECT id, title, description, content_text
+         FROM learning_materials
+         WHERE course_id = $1 AND LOWER(topic) = LOWER($2)
+           AND LENGTH(COALESCE(content_text, '')) >= 40
+         ORDER BY CASE material_type WHEN 'PDF' THEN 0 WHEN 'NOTES' THEN 1 WHEN 'PPT' THEN 2 ELSE 3 END, id ASC
+         LIMIT 1`,
+        [data.course_id, item.topic]
+      );
+      const mat = matRes.rows[0];
+
+      const aiResult = await generateMcqQuestions({
+        topic: item.topic,
+        difficulty: data.difficulty,
+        count: item.qty,
+        materialTitle: mat?.title,
+        materialContent: mat ? `${mat.description || ''}\n${mat.content_text || ''}`.trim() : undefined,
+        courseTitle,
+        excludeQuestions: runningExclude,
+        questionStyle: data.question_style,
+        styleOffset: topicIdx,
+      });
+      topicIdx += item.qty;
+      providerUsed = aiResult.provider;
+      noteUsed = aiResult.note;
+
+      for (const q of aiResult.questions) {
+        const inserted = await query(
+          `INSERT INTO questions
+             (course_id, material_id, created_by, topic, difficulty, question_text,
+              option_a, option_b, option_c, option_d, correct_option, explanation, marks,
+              is_ai_generated, ai_provider, status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, TRUE, $14, 'PENDING_REVIEW')
+           RETURNING *`,
+          [
+            data.course_id,
+            mat?.id ?? null,
+            req.user!.userId,
+            item.topic,
+            q.difficulty,
+            q.question_text,
+            q.option_a,
+            q.option_b,
+            q.option_c,
+            q.option_d,
+            q.correct_option,
+            q.explanation,
+            q.marks,
+            q.ai_provider,
+          ]
+        );
+        savedQuestions.push(inserted.rows[0]);
+        runningExclude.push(q.question_text);
+      }
+    }
+
+    res.status(201).json({
+      provider: providerUsed,
+      note: noteUsed,
+      count: savedQuestions.length,
+      questions: savedQuestions,
+    });
+  })
+);
+
+// Replace rejected questions with the exact same count of brand-new AI questions (leaving approved untouched!)
+router.post(
+  '/replace-rejected',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const schema = z.object({
+      course_id: z.coerce.number().int().positive(),
+      rejected_ids: z.array(z.coerce.number().int().positive()).min(1),
+      question_style: z.enum(['MIXED', 'THEORY', 'CODING', 'PROBLEM_SOLVING']).default('MIXED'),
+      exclude_questions: z.array(z.string()).optional(),
+    });
+    const data = schema.parse(req.body);
+    const allowed = await canManageCourse(req.user!, data.course_id);
+    if (!allowed) {
+      res.status(403).json({ error: 'Not authorized to replace questions for this course.' });
+      return;
+    }
+
+    const courseRes = await query('SELECT title FROM courses WHERE id = $1', [data.course_id]);
+    const courseTitle = courseRes.rows[0]?.title || '';
+
+    const rejRes = await query(
+      `SELECT id, topic, difficulty, question_text, material_id
+       FROM questions WHERE course_id = $1 AND id = ANY($2::int[])`,
+      [data.course_id, data.rejected_ids]
+    );
+    if (rejRes.rows.length === 0) {
+      res.status(404).json({ error: 'No matching questions found to reject.' });
+      return;
+    }
+
+    // Mark every listed question as REJECTED
+    await query(
+      `UPDATE questions SET status = 'REJECTED', approved_by = $2, approved_at = NULL, updated_at = NOW()
+       WHERE course_id = $1 AND id = ANY($3::int[])`,
+      [data.course_id, req.user!.userId, data.rejected_ids]
+    );
+
+    // Gather all existing question texts so replacements are guaranteed fresh
+    const existingTextsRes = await query<{ question_text: string }>(
+      `SELECT question_text FROM questions WHERE course_id = $1`,
+      [data.course_id]
+    );
+    const runningExclude: string[] = [
+      ...existingTextsRes.rows.map((r) => r.question_text),
+      ...(data.exclude_questions || []),
+    ];
+
+    const replacements: any[] = [];
+    for (const r of rejRes.rows) {
+      const matRes = await query(
+        `SELECT id, title, description, content_text
+         FROM learning_materials
+         WHERE course_id = $1 AND LOWER(topic) = LOWER($2)
+           AND LENGTH(COALESCE(content_text, '')) >= 40
+         ORDER BY CASE material_type WHEN 'PDF' THEN 0 WHEN 'NOTES' THEN 1 ELSE 2 END, id ASC
+         LIMIT 1`,
+        [data.course_id, r.topic]
+      );
+      const mat = matRes.rows[0];
+      const aiResult = await generateMcqQuestions({
+        topic: r.topic,
+        difficulty: r.difficulty,
+        count: 1,
+        materialTitle: mat?.title,
+        materialContent: mat ? `${mat.description || ''}\n${mat.content_text || ''}`.trim() : undefined,
+        courseTitle,
+        excludeQuestions: runningExclude,
+        questionStyle: data.question_style,
+      });
+
+      const q = aiResult.questions[0];
+      if (q) {
+        const inserted = await query(
+          `INSERT INTO questions
+             (course_id, material_id, created_by, topic, difficulty, question_text,
+              option_a, option_b, option_c, option_d, correct_option, explanation, marks,
+              is_ai_generated, ai_provider, status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, TRUE, $14, 'PENDING_REVIEW')
+           RETURNING *`,
+          [
+            data.course_id,
+            mat?.id ?? r.material_id ?? null,
+            req.user!.userId,
+            r.topic,
+            q.difficulty,
+            q.question_text,
+            q.option_a,
+            q.option_b,
+            q.option_c,
+            q.option_d,
+            q.correct_option,
+            q.explanation,
+            q.marks,
+            q.ai_provider,
+          ]
+        );
+        replacements.push(inserted.rows[0]);
+        runningExclude.push(q.question_text);
+      }
+    }
+
+    res.status(201).json({
+      rejectedCount: rejRes.rows.length,
+      replacementCount: replacements.length,
+      replacements,
     });
   })
 );
@@ -285,6 +526,8 @@ router.post(
     const schema = z.object({
       action: z.enum(['APPROVE', 'REJECT']),
       review_note: z.string().max(500).optional(),
+      replace_on_reject: z.boolean().optional(),
+      exclude_questions: z.array(z.string()).optional(),
     });
     const data = schema.parse(req.body);
 
@@ -293,7 +536,8 @@ router.post(
       res.status(404).json({ error: 'Question not found.' });
       return;
     }
-    const allowed = await canManageCourse(req.user!, Number(existing.rows[0].course_id));
+    const curQ = existing.rows[0];
+    const allowed = await canManageCourse(req.user!, Number(curQ.course_id));
     if (!allowed) {
       res.status(403).json({ error: 'Not authorized to review this question.' });
       return;
@@ -313,7 +557,67 @@ router.post(
       [id, newStatus, req.user!.userId, approvedAt, data.review_note || '']
     );
 
-    res.json({ question: result.rows[0] });
+    let replacement: any = null;
+    if (newStatus === 'REJECTED' && data.replace_on_reject) {
+      const courseRes = await query('SELECT title FROM courses WHERE id = $1', [curQ.course_id]);
+      const existingTextsRes = await query<{ question_text: string }>(
+        `SELECT question_text FROM questions WHERE course_id = $1`,
+        [curQ.course_id]
+      );
+      const excludeList = [
+        ...existingTextsRes.rows.map((r) => r.question_text),
+        ...(data.exclude_questions || []),
+      ];
+      const matRes = await query(
+        `SELECT id, title, description, content_text
+         FROM learning_materials
+         WHERE course_id = $1 AND LOWER(topic) = LOWER($2)
+           AND LENGTH(COALESCE(content_text, '')) >= 40
+         ORDER BY CASE material_type WHEN 'PDF' THEN 0 WHEN 'NOTES' THEN 1 ELSE 2 END, id ASC
+         LIMIT 1`,
+        [curQ.course_id, curQ.topic]
+      );
+      const mat = matRes.rows[0];
+      const aiResult = await generateMcqQuestions({
+        topic: curQ.topic,
+        difficulty: curQ.difficulty,
+        count: 1,
+        materialTitle: mat?.title,
+        materialContent: mat ? `${mat.description || ''}\n${mat.content_text || ''}`.trim() : undefined,
+        courseTitle: courseRes.rows[0]?.title,
+        excludeQuestions: excludeList,
+      });
+      const q = aiResult.questions[0];
+      if (q) {
+        const inserted = await query(
+          `INSERT INTO questions
+             (course_id, material_id, created_by, topic, difficulty, question_text,
+              option_a, option_b, option_c, option_d, correct_option, explanation, marks,
+              is_ai_generated, ai_provider, status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, TRUE, $14, 'PENDING_REVIEW')
+           RETURNING *`,
+          [
+            curQ.course_id,
+            mat?.id ?? curQ.material_id ?? null,
+            req.user!.userId,
+            curQ.topic,
+            q.difficulty,
+            q.question_text,
+            q.option_a,
+            q.option_b,
+            q.option_c,
+            q.option_d,
+            q.correct_option,
+            q.explanation,
+            q.marks,
+            q.ai_provider,
+          ]
+        );
+        replacement = inserted.rows[0];
+      }
+    }
+
+    res.json({ question: result.rows[0], replacement });
   })
 );
 

@@ -77,9 +77,9 @@ export async function canAccessCourse(
     return res.rows.length > 0;
   }
 
-  // STUDENT: STRICTLY enrolled courses only
+  // STUDENT: STRICTLY approved enrolled courses only
   const res = await query(
-    `SELECT 1 FROM enrollments WHERE course_id = $1 AND student_id = $2`,
+    `SELECT 1 FROM enrollments WHERE course_id = $1 AND student_id = $2 AND status = 'APPROVED'`,
     [courseId, user.userId]
   );
   return res.rows.length > 0;
@@ -89,11 +89,19 @@ export async function canManageCourse(
   user: TokenPayload,
   courseId: number
 ): Promise<boolean> {
-  if (user.role === 'ADMIN') return true;
+  // Strictly assigned INSTRUCTOR only (Admin manages courses/assignments/enrollments, NOT topics/materials/assessments)
   if (user.role !== 'INSTRUCTOR') return false;
   const res = await query(
     `SELECT 1 FROM courses WHERE id = $1 AND instructor_id = $2`,
     [courseId, user.userId]
   );
   return res.rows.length > 0;
+}
+
+export async function canViewCourseData(
+  user: TokenPayload,
+  courseId: number
+): Promise<boolean> {
+  if (user.role === 'ADMIN') return true;
+  return canManageCourse(user, courseId);
 }

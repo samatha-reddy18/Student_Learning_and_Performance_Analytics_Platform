@@ -1,0 +1,7 @@
+quarter,region,channel,orders,revenue,returns
+Q1,South,Online,320,480000,14
+Q1,North,Retail,210,315000,9
+Q2,South,Online,390,585000,18
+Q2,West,Partner,165,297000,6
+Q3,East,Online,280,420000,11
+Q3,North,Retail,245,367500,8

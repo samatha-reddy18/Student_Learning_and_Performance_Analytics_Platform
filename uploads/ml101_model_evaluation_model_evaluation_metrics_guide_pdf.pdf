@@ -1,0 +1,61 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 1445 >>
+stream
+0.145 0.388 0.922 rg
+0 718 612 74 re f
+1 1 1 rg
+BT /F2 10 Tf 40 768 Td (EDUPULSE ANALYTICS  |  ML101 - Machine Learning) Tj ET
+BT /F2 16 Tf 40 742 Td (Model Evaluation Metrics Guide \(PDF\)) Tj ET
+BT /F1 9 Tf 40 726 Td (10. Model Evaluation  >  Model evaluation  |  Type: PDF  |  Faculty: Dr. Geeta) Tj ET
+0.12 0.16 0.23 rg
+0.145 0.388 0.922 rg
+BT /F2 11 Tf 40 688 Td (Classification Metrics:) Tj ET
+0.12 0.16 0.23 rg
+BT /F1 9.5 Tf 44 672 Td (- Accuracy: \(TP+TN\) / Total \(misleading on imbalanced datasets!\).) Tj ET
+BT /F1 9.5 Tf 44 658.5 Td (- Precision: TP / \(TP+FP\)   minimizes false alarms.) Tj ET
+BT /F1 9.5 Tf 44 645 Td (- Recall: TP / \(TP+FN\)   minimizes missed positives \(e.g., medical diagnosis\).) Tj ET
+BT /F1 9.5 Tf 44 631.5 Td (- F1-Score: Harmonic mean of Precision and Recall.) Tj ET
+BT /F1 9.5 Tf 44 618 Td (- ROC-AUC: Threshold-independent ranking quality \(1.0 = perfect, 0.5 = random\).) Tj ET
+0.145 0.388 0.922 rg
+BT /F2 11 Tf 40 596.5 Td (Validation Strategy:) Tj ET
+0.12 0.16 0.23 rg
+BT /F1 9.5 Tf 44 580.5 Td (Use StratifiedKFold cross-validation to get reliable mean +/- std scores without luck of) Tj ET
+BT /F1 9.5 Tf 44 567 Td (a single split.) Tj ET
+0.933 0.961 1 rg
+40 44 532 24 re f
+0.145 0.388 0.922 rg
+BT /F2 8.5 Tf 48 53 Td (Reference / Video Link: https://www.youtube.com/watch?v=Kdsp6soqA7o) Tj ET
+0.45 0.50 0.58 rg
+BT /F1 8 Tf 40 24 Td (EduPulse Analytics Platform  -  Course Learning Material) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1892
+%%EOF

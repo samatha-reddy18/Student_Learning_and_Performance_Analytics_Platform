@@ -2,7 +2,8 @@ import { DbClient, query } from '../config/db';
 
 /**
  * Recomputes personalized learning recommendations strictly from actual database records.
- * Business Rule: Students scoring below 50% in a topic must receive relevant learning recommendations.
+ * Business Rule: Students scoring 50% or below (<= 50%) in a topic receive relevant
+ * learning materials AND practice questions for that topic.
  */
 export async function refreshStudentRecommendations(
   studentId: number,
@@ -10,7 +11,6 @@ export async function refreshStudentRecommendations(
 ): Promise<void> {
   const runner = client ? client.query.bind(client) : query;
 
-  // Aggregate actual student performance per (course_id, topic) across all submitted attempts
   const topicRes = await runner<{
     course_id: number;
     course_title: string;
@@ -46,12 +46,13 @@ export async function refreshStudentRecommendations(
     const earned = Number(row.earned_marks || 0);
     const pct = Math.round((earned / possible) * 10000) / 100;
 
-    if (pct < 50) {
-      // Find best matching learning material for this course & topic
+    if (pct <= 50) {
+      // Find best matching published learning material for this course & topic
       const matRes = await runner<{ id: number; title: string }>(
         `SELECT id, title
          FROM learning_materials
          WHERE course_id = $1
+           AND is_published = TRUE
            AND (LOWER(topic) = LOWER($2) OR LOWER(title) LIKE LOWER($3) OR LOWER(topic) LIKE LOWER($3))
          ORDER BY CASE WHEN LOWER(topic) = LOWER($2) THEN 0 ELSE 1 END, created_at DESC
          LIMIT 1`,
@@ -61,7 +62,7 @@ export async function refreshStudentRecommendations(
       let material = matRes.rows[0];
       if (!material) {
         const fallbackMat = await runner<{ id: number; title: string }>(
-          `SELECT id, title FROM learning_materials WHERE course_id = $1 ORDER BY created_at ASC LIMIT 1`,
+          `SELECT id, title FROM learning_materials WHERE course_id = $1 AND is_published = TRUE ORDER BY created_at ASC LIMIT 1`,
           [row.course_id]
         );
         material = fallbackMat.rows[0];
@@ -71,10 +72,10 @@ export async function refreshStudentRecommendations(
       const correctCount = Number(row.correct_questions || 0);
       const totalQ = Number(row.total_questions || 0);
       const materialHint = material
-        ? ` Start by reviewing "${material.title}" and retry practice MCQs.`
-        : ` Revisit your instructor's lecture notes and work through foundational examples on ${row.topic}.`;
+        ? ` Start by reviewing "${material.title}" and try the recommended practice questions below.`
+        : ` Revisit your course study notes and work through the recommended practice questions on ${row.topic}.`;
 
-      const message = `You scored ${pct.toFixed(1)}% (${correctCount}/${totalQ} questions correct) in "${row.topic}" under ${row.course_title}, which is below the 50% mastery threshold.${materialHint}`;
+      const message = `You scored ${pct.toFixed(1)}% (${correctCount}/${totalQ} questions correct) in "${row.topic}" under ${row.course_title} (threshold: >50%).${materialHint}`;
 
       await runner(
         `INSERT INTO recommendations
@@ -91,7 +92,7 @@ export async function refreshStudentRecommendations(
         [studentId, row.course_id, row.topic, pct, priority, message, material ? material.id : null]
       );
     } else {
-      // Mark previously flagged topic recommendation as resolved if student improved >= 50%
+      // Student improved above 50% -> resolve recommendation!
       await runner(
         `UPDATE recommendations
          SET score_pct = $4, is_resolved = TRUE, updated_at = NOW()
@@ -116,8 +117,38 @@ export async function getStudentRecommendations(studentId: number, includeResolv
      ORDER BY r.is_resolved ASC, r.score_pct ASC, r.updated_at DESC`,
     [studentId]
   );
-  return res.rows.map((row) => ({
-    ...row,
-    score_pct: Number(row.score_pct),
-  }));
+
+  const enriched = [];
+  for (const row of res.rows) {
+    // Load relevant published learning materials for this topic
+    const matsRes = await query(
+      `SELECT id, title, material_type, external_url, topic
+       FROM learning_materials
+       WHERE course_id = $1 AND is_published = TRUE
+         AND (LOWER(topic) = LOWER($2) OR LOWER(topic) LIKE LOWER($3) OR LOWER(title) LIKE LOWER($3))
+       ORDER BY CASE WHEN LOWER(topic) = LOWER($2) THEN 0 ELSE 1 END, created_at DESC
+       LIMIT 3`,
+      [row.course_id, row.topic, `%${row.topic}%`]
+    );
+
+    // Load approved practice questions for this topic (for self-practice!)
+    const pqRes = await query(
+      `SELECT id, topic, difficulty, question_text, option_a, option_b, option_c, option_d, correct_option, explanation
+       FROM questions
+       WHERE course_id = $1 AND status = 'APPROVED'
+         AND (LOWER(topic) = LOWER($2) OR LOWER(topic) LIKE LOWER($3))
+       ORDER BY id ASC
+       LIMIT 3`,
+      [row.course_id, row.topic, `%${row.topic}%`]
+    );
+
+    enriched.push({
+      ...row,
+      score_pct: Number(row.score_pct),
+      recommended_materials: matsRes.rows,
+      practice_questions: pqRes.rows,
+    });
+  }
+
+  return enriched;
 }

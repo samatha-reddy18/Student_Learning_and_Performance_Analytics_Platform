@@ -1,0 +1,11 @@
+# sales_summary.py
+from collections import defaultdict
+records = [
+  {'region': 'South', 'revenue': 45000},
+  {'region': 'North', 'revenue': 32000},
+  {'region': 'South', 'revenue': 51000},
+]
+totals = defaultdict(int)
+for r in records:
+  totals[r['region']] += r['revenue']
+print(dict(totals))

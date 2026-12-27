@@ -13,6 +13,7 @@ import { api, getApiError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { Course, Difficulty, OptionKey, Question } from '../../types';
 import { Badge, EmptyState, LoadingSpinner, Modal, PageHeader } from '../../components/ui';
+import { QuestionText } from '../../components/QuestionText';
 
 export const QuestionBankPage: React.FC = () => {
   const { showToast } = useToast();
@@ -237,7 +238,7 @@ export const QuestionBankPage: React.FC = () => {
                   </button>
                 </div>
               </div>
-              <p className="font-semibold text-slate-900 mb-3">{q.question_text}</p>
+              <QuestionText text={q.question_text} className="font-semibold text-slate-900 mb-3" />
               <div className="grid sm:grid-cols-2 gap-2 text-xs">
                 {(['A', 'B', 'C', 'D'] as OptionKey[]).map((k) => {
                   const text = q[`option_${k.toLowerCase()}` as keyof Question] as string;

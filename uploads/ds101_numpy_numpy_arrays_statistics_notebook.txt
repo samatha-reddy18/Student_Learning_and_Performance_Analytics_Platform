@@ -1,0 +1,6 @@
+# NumPy Analytics Notebook
+import numpy as np
+sales = np.array([120, 145, 98, 210, 180, 165, 230])
+print("Mean:", np.mean(sales), "Median:", np.median(sales))
+print("Std Dev:", round(np.std(sales), 2), "90th Pct:", np.percentile(sales, 90))
+print("Above avg days:", sales[sales > sales.mean()])

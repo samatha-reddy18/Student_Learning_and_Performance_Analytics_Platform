@@ -1,0 +1,6 @@
+Advanced JS Exercises:
+1. Build an interactive Todo app using event delegation on a <ul> list.
+2. Implement client-side registration form validation with live error messages.
+3. Fetch GitHub user profiles using async/await + fetch() with loading & error states.
+4. Write a debounce(fn, delay) helper for a search input.
+5. Persist dark/light theme preference in localStorage.

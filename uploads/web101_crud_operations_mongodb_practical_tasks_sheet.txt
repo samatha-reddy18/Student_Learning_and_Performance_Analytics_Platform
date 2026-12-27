@@ -1,0 +1,6 @@
+MongoDB Practical Tasks:
+1. Design User, Product, and Order schemas with timestamps and indexes.
+2. Insert 10 sample products across 3 categories and query by price range.
+3. Update product stock atomically using $inc when an order is placed.
+4. Build an aggregation pipeline calculating total revenue per category.
+5. Add compound index on { category: 1, price: 1 } and verify with explain().

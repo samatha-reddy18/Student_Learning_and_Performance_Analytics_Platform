@@ -1,0 +1,6 @@
+# EDA Template Notebook
+# 1. df.info(), df.describe(include='all'), missing value %, duplicate check
+# 2. Univariate: histograms + value_counts()
+# 3. Bivariate: scatterplots (study_hrs vs final_pct), boxplots (dept vs final_pct)
+# 4. Multivariate: correlation heatmap + pairplot
+# 5. Log top 5 actionable hypotheses for modeling or executive report

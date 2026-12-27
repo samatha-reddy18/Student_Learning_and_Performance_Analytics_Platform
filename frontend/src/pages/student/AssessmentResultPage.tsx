@@ -23,6 +23,7 @@ import { api, getApiError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { Badge, LoadingSpinner, PageHeader } from '../../components/ui';
+import { QuestionText } from '../../components/QuestionText';
 import { OptionKey } from '../../types';
 
 export const AssessmentResultPage: React.FC = () => {
@@ -149,7 +150,7 @@ export const AssessmentResultPage: React.FC = () => {
                   </Badge>
                 </div>
 
-                <p className="font-semibold text-slate-900 mb-3">{q.question_text}</p>
+                <QuestionText text={q.question_text} className="font-semibold text-slate-900 mb-3" />
                 <div className="grid sm:grid-cols-2 gap-2 text-sm mb-3">
                   {(['A', 'B', 'C', 'D'] as OptionKey[]).map((key) => {
                     const text = q[`option_${key.toLowerCase()}`];

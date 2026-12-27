@@ -1,0 +1,6 @@
+# Pandas Analysis Notebook
+import pandas as pd
+# df = pd.read_csv('retail_sales.csv')
+# regional = df.groupby('region')['sales'].agg(['count', 'sum', 'mean'])
+# pivot = pd.pivot_table(df, values='sales', index='region', columns='category', aggfunc='sum', fill_value=0)
+# print(regional, pivot)

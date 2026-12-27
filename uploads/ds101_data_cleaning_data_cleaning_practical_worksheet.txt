@@ -1,0 +1,6 @@
+Data Cleaning Checklist & Worksheet:
+1. Audit shape, dtypes, df.isna().sum(), and df.duplicated().sum().
+2. Standardize whitespace, casing, and phone/date formats.
+3. Impute missing numeric values using median when skewed; drop rows only when safe.
+4. Detect outliers with IQR rule: [Q1 - 1.5*IQR, Q3 + 1.5*IQR].
+5. Validate business rules (no negative ages, valid end >= start dates).

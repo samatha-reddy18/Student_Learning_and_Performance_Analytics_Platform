@@ -1,0 +1,9 @@
+Coding Exercises (Methods & Arrays):
+1. Write a method isPrime(int n) returning boolean and call it for an array.
+2. Find the largest, second largest, and smallest element in a 1D array.
+3. Reverse an array in-place without allocating a second array.
+4. Implement linear search and binary search methods.
+5. Perform matrix addition and transpose on a 3x3 2D array.
+6. Write matrix multiplication for compatible dimensions.
+7. Rotate an array left by K positions.
+8. Compute row sums and column sums for a student marks 2D table.

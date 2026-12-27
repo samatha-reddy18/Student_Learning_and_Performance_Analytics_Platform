@@ -1,0 +1,11 @@
+Control Statements Practice Sheet:
+1. Check whether an integer is positive, negative, or zero using if-else.
+2. Build a simple calculator (+, -, *, /) using a switch statement.
+3. Print all prime numbers between 1 and 100 using nested for loops.
+4. Compute the sum of digits of a number using a while loop.
+5. Display a menu at least once using do-while until the user enters 0.
+6. Print numbers 1..50 skipping multiples of 5 using continue.
+7. Stop reading input immediately when a negative value arrives using break.
+8. Generate the first N Fibonacci numbers.
+9. Reverse a given integer and check if it is a palindrome.
+10. Print a right-angled triangle star pattern for N rows.
